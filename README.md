@@ -7,12 +7,13 @@ A one-day practice build for Clone Hackathon 2027: a small issue tracker with li
 ```bash
 npm install
 npm run dev   # http://localhost:3100
+npm test
 ```
 
 ## Progress
 
 - [x] Block 2: tokens, sidebar, header, list and board layout (placeholder data)
-- [ ] Block 3: data model, undo and redo, saving to IndexedDB
+- [x] Block 3: data model, undo and redo, saving to IndexedDB, syncing between tabs
 - [ ] Block 4: create and edit issues
 - [ ] Block 5: drag and keyboard moves
 - [ ] Block 6: command menu, shortcuts, filters
@@ -21,4 +22,4 @@ npm run dev   # http://localhost:3100
 
 ## AI disclosure
 
-Claude Code wrote the block 2 code.
+Claude Code wrote the code for blocks 2 and 3, including the tests.

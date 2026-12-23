@@ -85,3 +85,13 @@ dialog::backdrop {
     opacity: 0;
   }
 }
+
+.skeleton {
+  animation: appear 0s 150ms both;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
