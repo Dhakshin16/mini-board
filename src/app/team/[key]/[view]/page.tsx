@@ -1,7 +1,12 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { Skeleton } from "@/components/Skeleton";
 import { SidebarNav } from "@/components/SidebarNav";
 import { Workspace } from "@/components/Workspace";
-import { isView, TEAM } from "@/lib/issues";
+import { isView, TEAM, VIEWS } from "@/lib/issues";
+
+/** Built ahead of time, so the browser can fetch both views early and switch between them offline. */
+export const generateStaticParams = () => VIEWS.map((view) => ({ key: TEAM.key, view }));
 
 export default async function TeamPage({ params }: { params: Promise<{ key: string; view: string }> }) {
   const { key, view } = await params;
@@ -13,7 +18,10 @@ export default async function TeamPage({ params }: { params: Promise<{ key: stri
         <SidebarNav />
       </aside>
       <main className="flex min-h-0 min-w-0 flex-col bg-panel md:my-2 md:mr-2 md:rounded-lg md:border md:border-line">
-        <Workspace view={view} />
+        {/* The filter is in the URL, which is only known in the browser. */}
+        <Suspense fallback={<Skeleton view={view} />}>
+          <Workspace view={view} />
+        </Suspense>
       </main>
     </div>
   );

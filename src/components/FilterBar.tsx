@@ -24,8 +24,8 @@ export function FilterBar({ filter, onOpenMenu }: { filter: Filter; onOpenMenu: 
   const search = (query: string) => setFilter({ ...filter, query }, "replace");
 
   return (
-    <div className="flex h-13 shrink-0 items-center gap-1 border-b border-line px-2 md:h-11 md:px-4">
-      <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-muted focus-within:outline-2 focus-within:outline-accent md:h-8 md:max-w-72">
+    <div className="flex min-h-13 shrink-0 items-center gap-1 border-b border-line px-2 max-[374px]:flex-wrap max-[374px]:py-1 md:h-11 md:min-h-0 md:px-4">
+      <label className="flex h-10 min-w-0 flex-1 items-center gap-2 max-[374px]:basis-full rounded-md px-2 text-muted focus-within:outline-2 focus-within:outline-accent md:h-8 md:max-w-72">
         <Search aria-hidden size={16} className="shrink-0" />
         <input
           ref={input}
@@ -48,7 +48,7 @@ export function FilterBar({ filter, onOpenMenu }: { filter: Filter; onOpenMenu: 
               moveFocus("down");
             }
           }}
-          className="w-full min-w-0 bg-transparent text-text outline-none placeholder:text-muted max-md:text-base"
+          className="w-full min-w-0 bg-transparent text-text outline-none placeholder:text-muted max-md:text-input"
         />
       </label>
       <FilterPicker filter={filter} property="status" />

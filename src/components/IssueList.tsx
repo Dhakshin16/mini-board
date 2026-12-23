@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react";
+import { memo } from "react";
 import { issueKey, STATUSES, type Issue, type Issues, type StatusId } from "@/lib/issues";
 import { column } from "@/lib/order";
 import { StatusIcon } from "./IssueIcons";
@@ -16,7 +17,7 @@ export function IssueList({ issues, onOpen, onCreate }: ViewProps) {
   );
   if (groups.length === 0) return <Empty onCreate={onCreate} />;
   return (
-    <div className="h-full scroll-pt-row overflow-y-auto pb-24 md:pb-0">
+    <div className="h-full scroll-pt-row overflow-y-auto overscroll-contain pb-24 md:pb-0">
       {groups.map(({ status, items }) => (
         <section key={status.id} data-group aria-labelledby={`group-${status.id}`}>
           <div className="sticky top-0 z-20 flex h-row items-center border-b border-line bg-app pr-2 pl-4">
@@ -38,7 +39,7 @@ export function IssueList({ issues, onOpen, onCreate }: ViewProps) {
   );
 }
 
-function Row({ issue, onOpen }: { issue: Issue; onOpen: ViewProps["onOpen"] }) {
+const Row = memo(function Row({ issue, onOpen }: { issue: Issue; onOpen: ViewProps["onOpen"] }) {
   return (
     <li
       data-issue={issue.id}
@@ -50,7 +51,7 @@ function Row({ issue, onOpen }: { issue: Issue; onOpen: ViewProps["onOpen"] }) {
       <OpenIssue issue={issue} onOpen={onOpen} className="ml-1 truncate" />
     </li>
   );
-}
+});
 
 export function AddButton({ status, onCreate }: { status: (typeof STATUSES)[number]; onCreate: ViewProps["onCreate"] }) {
   return (
@@ -58,7 +59,7 @@ export function AddButton({ status, onCreate }: { status: (typeof STATUSES)[numb
       type="button"
       aria-label={`New issue in ${status.name}`}
       onClick={() => onCreate(status.id)}
-      className="ml-auto grid size-9 place-items-center rounded-sm text-muted hover:bg-hover hover:text-text md:size-7"
+      className="relative ml-auto grid size-9 place-items-center rounded-sm text-muted hover:bg-hover hover:text-text md:size-7 max-md:before:absolute max-md:before:-inset-1"
     >
       <Plus aria-hidden size={16} />
     </button>

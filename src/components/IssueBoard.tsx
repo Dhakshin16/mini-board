@@ -1,4 +1,5 @@
-import { issueKey, STATUSES } from "@/lib/issues";
+import { memo, type PointerEvent } from "react";
+import { issueKey, STATUSES, type Issue } from "@/lib/issues";
 import { column } from "@/lib/order";
 import { StatusIcon } from "./IssueIcons";
 import { AddButton, type ViewProps } from "./IssueList";
@@ -15,7 +16,7 @@ export function IssueBoard({ issues, onOpen, onCreate }: ViewProps) {
       role="region"
       aria-label="Board"
       tabIndex={0}
-      className={`flex h-full scroll-px-4 gap-3 overflow-x-auto p-4 -outline-offset-2 ${
+      className={`flex h-full scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain p-4 -outline-offset-2 ${
         drag ? "cursor-grabbing select-none" : "snap-x snap-mandatory md:snap-none"
       }`}
     >
@@ -41,22 +42,14 @@ export function IssueBoard({ issues, onOpen, onCreate }: ViewProps) {
             <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pt-0.5 pb-24 md:pb-2">
               {cards.length === 0 && !target && <li className="px-1 py-2 text-muted">No issues</li>}
               {cards.map((issue) => (
-                <li
+                <Card
                   key={issue.id}
-                  data-issue={issue.id}
-                  data-drop={target?.beforeId === issue.id || undefined}
+                  issue={issue}
+                  dropAbove={target?.beforeId === issue.id}
+                  dragging={drag?.id === issue.id}
+                  onOpen={onOpen}
                   onPointerDown={onPointerDown}
-                  className={`relative rounded-md border border-line bg-raised p-3 select-none [-webkit-touch-callout:none] before:absolute before:inset-x-0 before:-top-[6px] before:hidden before:h-0.5 before:rounded-full before:bg-accent hover:border-muted has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-accent data-drop:before:block ${
-                    drag?.id === issue.id ? "opacity-40" : ""
-                  }`}
-                >
-                  <div className="-mt-2 -mr-2 flex items-center text-xs text-muted tabular-nums">
-                    <span className="mr-auto">{issueKey(issue)}</span>
-                    <IssuePriority issue={issue} />
-                    <IssueStatus issue={issue} />
-                  </div>
-                  <OpenIssue issue={issue} onOpen={onOpen} className="block w-full wrap-anywhere" />
-                </li>
+                />
               ))}
               {target && target.beforeId === null && <li aria-hidden className="h-0.5 rounded-full bg-accent" />}
             </ul>
@@ -79,3 +72,33 @@ export function IssueBoard({ issues, onOpen, onCreate }: ViewProps) {
     </div>
   );
 }
+
+interface CardProps {
+  issue: Issue;
+  /** Shows the line that says where the dragged card will land. */
+  dropAbove: boolean;
+  dragging: boolean;
+  onOpen: ViewProps["onOpen"];
+  onPointerDown: (event: PointerEvent<HTMLElement>) => void;
+}
+
+/** Memoised, so a drag redraws only the cards it touches and stays smooth with 1,000 issues. */
+const Card = memo(function Card({ issue, dropAbove, dragging, onOpen, onPointerDown }: CardProps) {
+  return (
+    <li
+      data-issue={issue.id}
+      data-drop={dropAbove || undefined}
+      onPointerDown={onPointerDown}
+      className={`relative rounded-md border border-line bg-raised p-3 select-none [-webkit-touch-callout:none] before:absolute before:inset-x-0 before:-top-[6px] before:hidden before:h-0.5 before:rounded-full before:bg-accent hover:border-muted has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-accent data-drop:before:block ${
+        dragging ? "opacity-40" : ""
+      }`}
+    >
+      <div className="-mt-2 -mr-2 flex items-center text-xs text-muted tabular-nums">
+        <span className="mr-auto">{issueKey(issue)}</span>
+        <IssuePriority issue={issue} />
+        <IssueStatus issue={issue} />
+      </div>
+      <OpenIssue issue={issue} onOpen={onOpen} className="block w-full wrap-anywhere" />
+    </li>
+  );
+});

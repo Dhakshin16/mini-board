@@ -96,7 +96,7 @@ export function CommandMenu({ actions, issues, onOpen, onClose }: Props) {
           setActive(0);
         }}
         onKeyDown={onKeyDown}
-        className="h-12 w-full border-b border-line bg-transparent px-4 text-base outline-none placeholder:text-muted"
+        className="h-12 w-full border-b border-line bg-transparent px-4 text-base outline-none max-md:text-input placeholder:text-muted"
       />
       <div ref={list} id={`${id}-list`} role="listbox" aria-label="Commands" className="max-h-[50dvh] overflow-y-auto p-1">
         {headings.map((heading) => (

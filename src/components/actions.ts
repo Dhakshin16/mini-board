@@ -73,7 +73,7 @@ export function buildActions({ visible, create, toggleView, openMenu, openHelp }
 /** Commands for the issue that was focused when the menu opened. */
 export function issueActions(issues: Issues, id: string | undefined, open: (id: string) => void): Action[] {
   const issue = id ? issues[id] : undefined;
-  if (!issue) return [];
+  if (!issue || issue.deletedAt !== null) return [];
   const name = issueKey(issue);
   const edit = (change: Parameters<typeof editIssues>[2]) => () =>
     boardStore.getState().run((all) => editIssues(all, [issue.id], change, Date.now()));

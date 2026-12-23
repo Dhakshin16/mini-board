@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { moveIssue } from "@/lib/commands";
 import type { StatusId } from "@/lib/issues";
 import type { Position } from "@/lib/order";
@@ -67,7 +67,7 @@ export function useCardDrag() {
 
   useEffect(() => () => cancel.current?.(), []);
 
-  function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
+  const onPointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     const card = event.currentTarget;
     if (event.button !== 0 || !event.isPrimary || (event.target as Element).closest("[data-picker]")) return;
     cancel.current?.();
@@ -172,7 +172,7 @@ export function useCardDrag() {
     // Without these, touch scrolls the page or opens the long-press menu during a drag.
     window.addEventListener("touchmove", (move) => active && move.preventDefault(), { passive: false, signal });
     window.addEventListener("contextmenu", (menu) => touch && menu.preventDefault(), { signal });
-  }
+  }, []);
 
   return { drag, board, ghost, onPointerDown };
 }

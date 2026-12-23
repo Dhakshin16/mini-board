@@ -17,7 +17,7 @@ npm test
 - [x] Block 4: create, edit and delete issues, status and priority menus, saved drafts, keyboard use
 - [x] Block 5: drag cards by mouse or touch, move them by keyboard, Undo message
 - [x] Block 6: Ctrl+K command menu, search, filters in the URL, shortcuts sheet
-- [ ] Block 7: mobile and edge states
+- [x] Block 7: small phones, damaged or blocked storage, crash page, offline view switching, 1,000 issues
 - [ ] Block 8: comparison and video
 
 ## Keyboard
@@ -39,4 +39,4 @@ npm test
 
 ## AI disclosure
 
-Claude Code wrote the code for blocks 2 to 6, including the tests.
+Claude Code wrote the code for blocks 2 to 7, including the tests.

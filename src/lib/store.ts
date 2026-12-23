@@ -34,6 +34,13 @@ export interface BoardState {
   dismiss(): void;
 }
 
+/** Drops anything that is not a valid issue: old, damaged, or sent by a tab running another version. */
+const readable = (records: unknown[]): Issue[] =>
+  records.flatMap((record) => {
+    const result = issueSchema.safeParse(record);
+    return result.success ? [result.data] : [];
+  });
+
 const byId = (list: Issue[]): Issues => Object.fromEntries(list.map((issue) => [issue.id, issue]));
 
 export function createBoardStore(repository: Repository, firstRun: () => Issue[]) {
@@ -56,12 +63,13 @@ export function createBoardStore(repository: Repository, firstRun: () => Issue[]
 
     async function readStorage() {
       try {
-        const stored = (await repository.load()).flatMap((record) => {
-          const result = issueSchema.safeParse(record);
-          return result.success ? [result.data] : [];
-        });
+        const records = await repository.load();
+        const stored = readable(records);
+        const damaged = records.length - stored.length;
         loaded = true;
-        if (stored.length > 0) {
+        // Damaged records stay on disk untouched. Sample issues are only for a truly empty board.
+        if (damaged > 0) get().say(`${damaged} saved ${damaged === 1 ? "issue" : "issues"} could not be read`);
+        if (records.length > 0) {
           // After a failed start, what is on disk wins over the temporary copy in memory.
           stored.forEach((issue) => unsaved.delete(issue.id));
           const madeWhileOffline = Object.values(get().issues).filter((issue) => unsaved.has(issue.id));
@@ -113,7 +121,7 @@ export function createBoardStore(repository: Repository, firstRun: () => Issue[]
     function receive(batch: Batch) {
       const issues: Record<string, Issue> = { ...get().issues };
       // Our own unsaved edits are newer, so they are kept and written after this.
-      for (const issue of batch.put) if (!unsaved.has(issue.id)) issues[issue.id] = issue;
+      for (const issue of readable(batch.put)) if (!unsaved.has(issue.id)) issues[issue.id] = issue;
       for (const id of batch.remove) if (!unsaved.has(id)) delete issues[id];
       set({ issues });
     }

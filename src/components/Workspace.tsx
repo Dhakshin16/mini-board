@@ -1,9 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { applyFilter, filterToSearch, isFiltered } from "@/lib/filter";
-import { viewHref, type StatusId, type View } from "@/lib/issues";
+import { viewHref, type Issue, type StatusId, type View } from "@/lib/issues";
 import { shortcutOf } from "@/lib/shortcuts";
 import { buildActions, issueActions } from "./actions";
 import { CommandMenu } from "./CommandMenu";
@@ -12,6 +12,7 @@ import { HelpSheet } from "./HelpSheet";
 import { IssueBoard } from "./IssueBoard";
 import { IssueForm } from "./IssueForm";
 import { IssueList } from "./IssueList";
+import { Skeleton } from "./Skeleton";
 import { Toast } from "./Toast";
 import { boardStore, useBoard } from "./useBoard";
 import { useFilter } from "./useFilter";
@@ -20,7 +21,7 @@ import { ViewHeader } from "./ViewHeader";
 
 type Overlay =
   | { kind: "new"; statusId?: StatusId }
-  | { kind: "edit"; id: string }
+  | { kind: "edit"; issue: Issue }
   | { kind: "menu"; issueId?: string }
   | { kind: "help" };
 
@@ -33,7 +34,11 @@ export function Workspace({ view }: { view: View }) {
   const [overlay, setOverlay] = useState<Overlay | null>(null);
 
   const create = (statusId?: StatusId) => setOverlay({ kind: "new", statusId });
-  const open = (id: string) => setOverlay({ kind: "edit", id });
+  // Stable, so unchanged rows and cards are not drawn again.
+  const open = useCallback(
+    (id: string) => setOverlay({ kind: "edit", issue: boardStore.getState().issues[id] }),
+    [],
+  );
   const openMenu = () => setOverlay({ kind: "menu", issueId: focusedRow()?.dataset.issue });
 
   const actions = buildActions({
@@ -45,6 +50,16 @@ export function Workspace({ view }: { view: View }) {
   });
 
   useEffect(() => boardStore.getState().start(), []);
+
+  // Asks before leaving while there are changes that are not on disk.
+  const atRisk = useBoard((state) => state.saving !== "saved" && state.undoStack.length + state.redoStack.length > 0);
+  useEffect(() => {
+    if (!atRisk) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [atRisk]);
+
   useKeepIssueFocus(visible);
 
   useEffect(() => {
@@ -61,7 +76,7 @@ export function Workspace({ view }: { view: View }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  const editing = overlay?.kind === "edit" ? issues[overlay.id] : undefined;
+  const editing = overlay?.kind === "edit" ? overlay.issue : undefined;
   const props = { issues: visible, onCreate: create, onOpen: open };
   const close = () => setOverlay(null);
   const nothingMatches = isFiltered(filter) && Object.keys(visible).length === 0;
@@ -72,7 +87,7 @@ export function Workspace({ view }: { view: View }) {
       <FilterBar filter={filter} onOpenMenu={openMenu} />
       <div className="min-h-0 flex-1">
         {!ready ? (
-          <Skeleton />
+          <Skeleton view={view} />
         ) : nothingMatches ? (
           <NoMatches />
         ) : view === "list" ? (
@@ -103,19 +118,5 @@ export function Workspace({ view }: { view: View }) {
       )}
       {overlay?.kind === "help" && <HelpSheet actions={actions} onClose={close} />}
     </>
-  );
-}
-
-/** Same row height as the real list, so nothing jumps. Appears only if loading takes over 150ms. */
-function Skeleton() {
-  return (
-    <div role="status" className="skeleton">
-      <span className="sr-only">Loading issues</span>
-      {[60, 45, 70, 50, 35].map((width) => (
-        <div key={width} aria-hidden className="flex h-touch items-center border-b border-line px-4 md:h-row">
-          <div className="h-3 rounded-sm bg-hover" style={{ width: `${width}%` }} />
-        </div>
-      ))}
-    </div>
   );
 }

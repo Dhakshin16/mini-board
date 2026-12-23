@@ -68,6 +68,23 @@ describe("board store", () => {
     expect(store.getState().redoStack).toEqual([]);
   });
 
+  it("never replaces damaged data with samples, and says what it could not read", async () => {
+    const repository = fakeRepository();
+    const damaged = { id: "sample-1", title: "Still mine", statusId: "gone" };
+    repository.disk.set("sample-1", damaged);
+    const { store } = await started(repository);
+    expect(store.getState().issues).toEqual({});
+    expect(repository.disk.get("sample-1")).toEqual(damaged);
+    expect(store.getState().notice?.text).toBe("1 saved issue could not be read");
+  });
+
+  it("ignores broken records from another tab", async () => {
+    const { store, repository } = await started();
+    const before = store.getState().issues;
+    repository.fromOtherTab({ put: [{ id: "x", title: "" } as Issue], remove: [] });
+    expect(store.getState().issues).toEqual(before);
+  });
+
   it("keeps the edit on screen when saving fails, then saves it on retry", async () => {
     const { store, repository, saved } = await started();
     repository.failWrite = true;

@@ -53,7 +53,7 @@ function Picker<T extends string>({
         className={
           showName
             ? "flex h-touch items-center gap-2 rounded-md border border-line px-3 hover:bg-hover md:h-8"
-            : "grid size-9 place-items-center rounded-sm hover:bg-hover md:size-7"
+            : "relative grid size-9 place-items-center rounded-sm hover:bg-hover md:size-7 max-md:before:absolute max-md:before:-inset-1"
         }
       >
         {choices.icon(value)}

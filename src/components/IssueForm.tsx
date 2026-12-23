@@ -9,7 +9,7 @@ import { PriorityPicker, StatusPicker } from "./PropertyPicker";
 import { useBoard } from "./useBoard";
 
 interface Props {
-  /** The issue to edit. Leave out to create one. */
+  /** The issue to edit, as it was when the form opened. Leave out to create one. */
   issue?: Issue;
   /** Starting status for a new issue. */
   statusId?: StatusId;
@@ -17,11 +17,14 @@ interface Props {
   onClose: (createdId?: string) => void;
 }
 
-const field = "w-full rounded-md border border-line bg-panel px-3 py-2 text-base placeholder:text-muted";
+const field = "w-full rounded-md border border-line bg-panel px-3 py-2 text-base placeholder:text-muted max-md:text-input";
 
 /** Closing never loses work: unsaved changes are kept as a draft and come back next time. */
 export function IssueForm({ issue, statusId, onClose }: Props) {
   const run = useBoard((state) => state.run);
+  const live = useBoard((state) => (issue ? state.issues[issue.id] : undefined));
+  // Another tab deleted it while this form was open. Saving then makes a copy, so the text is not lost.
+  const gone = issue !== undefined && (!live || live.deletedAt !== null);
   const dialog = useRef<HTMLDialogElement>(null);
   const titleInput = useRef<HTMLInputElement>(null);
   const createdId = useRef<string>(undefined);
@@ -70,7 +73,7 @@ export function IssueForm({ issue, statusId, onClose }: Props) {
       titleInput.current!.focus();
       return;
     }
-    if (issue) run((issues) => editIssues(issues, [issue.id], changes, Date.now()));
+    if (issue && !gone) run((issues) => editIssues(issues, [issue.id], changes, Date.now()));
     else {
       const newId = crypto.randomUUID();
       createdId.current = newId;
@@ -107,6 +110,12 @@ export function IssueForm({ issue, statusId, onClose }: Props) {
             <X aria-hidden size={16} />
           </button>
         </div>
+
+        {gone && (
+          <p role="alert" className="rounded-md border border-warn px-3 py-2 text-warn">
+            This issue was deleted in another tab. You can still save your text as a new issue.
+          </p>
+        )}
 
         <div>
           <label htmlFor={`${id}-title`} className="mb-1 block text-muted">
@@ -150,7 +159,7 @@ export function IssueForm({ issue, statusId, onClose }: Props) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
-          {issue && (
+          {issue && !gone && (
             <button
               type="button"
               onClick={() => {
@@ -180,7 +189,7 @@ export function IssueForm({ issue, statusId, onClose }: Props) {
             type="submit"
             className="ml-auto h-touch rounded-md bg-accent px-4 font-medium text-on-accent hover:opacity-90 md:h-8"
           >
-            {issue ? "Save changes" : "Create issue"}
+            {!issue ? "Create issue" : gone ? "Save as new issue" : "Save changes"}
           </button>
         </div>
       </form>

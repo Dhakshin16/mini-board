@@ -17,6 +17,11 @@ export interface Repository {
 }
 
 const STORE = "issues";
+/** Some browsers can leave a database request hanging. Better to fail and offer Retry than load forever. */
+const OPEN_TIMEOUT = 5000;
+
+const timeout = (ms: number) =>
+  new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Storage did not respond")), ms));
 
 export function indexedDbRepository(name = "mini-board"): Repository {
   let connection: Promise<IDBPDatabase> | undefined;
@@ -24,15 +29,18 @@ export function indexedDbRepository(name = "mini-board"): Repository {
 
   // Opened on first use, so importing this file on the server is safe.
   const open = () => {
-    connection ??= openDB(name, 1, {
-      upgrade(db, oldVersion) {
-        // Migrations: add `if (oldVersion < 2)` and so on. Never edit an old step.
-        if (oldVersion < 1) db.createObjectStore(STORE, { keyPath: "id" });
-      },
-      terminated() {
-        connection = undefined;
-      },
-    }).catch((error: unknown) => {
+    connection ??= Promise.race([
+      openDB(name, 1, {
+        upgrade(db, oldVersion) {
+          // Migrations: add `if (oldVersion < 2)` and so on. Never edit an old step.
+          if (oldVersion < 1) db.createObjectStore(STORE, { keyPath: "id" });
+        },
+        terminated() {
+          connection = undefined;
+        },
+      }),
+      timeout(OPEN_TIMEOUT),
+    ]).catch((error: unknown) => {
       connection = undefined; // Let the next attempt open it again.
       throw error;
     });
