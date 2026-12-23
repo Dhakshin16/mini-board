@@ -24,7 +24,7 @@ export function MobileNav() {
         aria-label="Navigation"
         // A click whose target is the dialog itself landed on the backdrop.
         onClick={(event) => event.target === event.currentTarget && close()}
-        className="m-0 h-dvh max-h-none w-[min(300px,85vw)] max-w-none border-r border-line bg-panel text-text"
+        className="drawer m-0 h-dvh max-h-none w-[min(300px,85vw)] max-w-none border-r border-line bg-panel text-text"
       >
         <div className="relative h-full">
           <SidebarNav onNavigate={close} />

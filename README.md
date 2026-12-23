@@ -14,12 +14,23 @@ npm test
 
 - [x] Block 2: tokens, sidebar, header, list and board layout (placeholder data)
 - [x] Block 3: data model, undo and redo, saving to IndexedDB, syncing between tabs
-- [ ] Block 4: create and edit issues
+- [x] Block 4: create, edit and delete issues, status and priority menus, saved drafts, keyboard use
 - [ ] Block 5: drag and keyboard moves
 - [ ] Block 6: command menu, shortcuts, filters
 - [ ] Block 7: mobile and edge states
 - [ ] Block 8: comparison and video
 
+## Keyboard
+
+| Key | Action |
+|---|---|
+| C | New issue |
+| J / K or arrows | Move between issues |
+| Enter | Open the issue |
+| S / P | Change status / priority |
+| Ctrl+Enter | Save the form |
+| Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
+
 ## AI disclosure
 
-Claude Code wrote the code for blocks 2 and 3, including the tests.
+Claude Code wrote the code for blocks 2 to 4, including the tests.

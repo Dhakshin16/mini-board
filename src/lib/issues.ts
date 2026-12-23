@@ -9,6 +9,14 @@ export const STATUSES = [
 ] as const;
 
 export type StatusId = (typeof STATUSES)[number]["id"];
+export const PRIORITIES = [
+  { id: "none", name: "No priority" },
+  { id: "urgent", name: "Urgent" },
+  { id: "high", name: "High" },
+  { id: "medium", name: "Medium" },
+  { id: "low", name: "Low" },
+] as const;
+
 export const statusName = (id: StatusId) => STATUSES.find((status) => status.id === id)!.name;
 
 export const issueSchema = z.object({

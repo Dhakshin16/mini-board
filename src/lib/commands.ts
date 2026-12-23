@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import { issueKey, issueSchema, statusName, type Issue, type Issues, type StatusId } from "./issues";
 import { column, keyAt, type Position } from "./order";
 
@@ -95,17 +96,40 @@ export function createIssue(issues: Issues, input: NewIssue, id: string, now: nu
   return { label: `Created ${issueKey(issue)}`, changes: [{ kind: "create", issue }] };
 }
 
-/** Throws a ZodError if the new title is empty or too long. */
-export function editIssues(
-  issues: Issues,
-  ids: string[],
-  patch: Partial<Pick<Issue, "title" | "description" | "priority">>,
-  now: number,
-): Command | null {
-  const valid = issueSchema.pick({ title: true, description: true, priority: true }).partial().parse(patch);
-  const list = live(issues, ids);
-  return command(`Edited ${describe(list)}`, list.map((issue) => patchIssue(issue, valid, now)));
+const editable = issueSchema.pick({ title: true, description: true, priority: true, statusId: true }).partial();
+export type IssueEdit = z.infer<typeof editable>;
+
+/**
+ * Edits one or many issues as one undo step. An issue that changes status goes to the end of
+ * its new column. Throws a ZodError if the new title is empty or too long.
+ */
+export function editIssues(issues: Issues, ids: string[], edit: IssueEdit, now: number): Command | null {
+  const { statusId, ...fields } = editable.parse(edit);
+  let working = issues;
+  const edited: Issue[] = [];
+  const changes = live(issues, ids).map((issue) => {
+    const patch: Patch = { ...fields };
+    if (statusId && statusId !== issue.statusId) {
+      patch.statusId = statusId;
+      patch.orderKey = keyAt(working, statusId, "end");
+    }
+    const change = patchIssue(issue, patch, now);
+    if (change) {
+      edited.push(issue);
+      // Apply as we go, so the next issue is placed after this one.
+      working = apply(working, { label: "", changes: [change] });
+    }
+    return change;
+  });
+  const onlyMoved = statusId !== undefined && Object.keys(fields).length === 0;
+  return command(
+    onlyMoved ? `Moved ${describe(edited)} to ${statusName(statusId)}` : `Edited ${describe(edited)}`,
+    changes,
+  );
 }
+
+export const setStatus = (issues: Issues, ids: string[], statusId: StatusId, now: number) =>
+  editIssues(issues, ids, { statusId }, now);
 
 export function moveIssue(
   issues: Issues,
@@ -123,19 +147,6 @@ export function moveIssue(
   // Dropping a card back where it was should not add an undo step.
   const order = (state: Issues) => column(state, statusId).map((item) => item.id).join();
   return order(issues) === order(apply(issues, result)) ? null : result;
-}
-
-/** Changes the status of one or many issues. Each goes to the end of its new column. */
-export function setStatus(issues: Issues, ids: string[], statusId: StatusId, now: number): Command | null {
-  const list = live(issues, ids).filter((issue) => issue.statusId !== statusId);
-  let working = issues;
-  const changes = list.map((issue) => {
-    const change = patchIssue(issue, { statusId, orderKey: keyAt(working, statusId, "end") }, now)!;
-    // Apply as we go, so the next issue is placed after this one.
-    working = apply(working, { label: "", changes: [change] });
-    return change;
-  });
-  return command(`Moved ${describe(list)} to ${statusName(statusId)}`, changes);
 }
 
 export function deleteIssues(issues: Issues, ids: string[], now: number): Command | null {

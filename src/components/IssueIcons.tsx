@@ -22,27 +22,21 @@ const STATUS: Record<StatusId, [LucideIcon, string]> = {
 };
 
 const PRIORITY: Record<Priority, [LucideIcon, string]> = {
-  none: [Minus, "No priority"],
-  low: [SignalLow, "Low priority"],
-  medium: [SignalMedium, "Medium priority"],
-  high: [SignalHigh, "High priority"],
-  urgent: [TriangleAlert, "Urgent"],
+  none: [Minus, "text-muted"],
+  low: [SignalLow, "text-muted"],
+  medium: [SignalMedium, "text-muted"],
+  high: [SignalHigh, "text-muted"],
+  urgent: [TriangleAlert, "text-warn"],
 };
 
-/** Decorative: the status name is always shown as text beside it or in the group heading. */
+// Decorative: the name is always given as text or in the label of the control around the icon.
+
 export function StatusIcon({ status }: { status: StatusId }) {
   const [Icon, color] = STATUS[status];
   return <Icon aria-hidden size={16} className={`shrink-0 ${color}`} />;
 }
 
 export function PriorityIcon({ priority }: { priority: Priority }) {
-  const [Icon, label] = PRIORITY[priority];
-  return (
-    <Icon
-      role="img"
-      aria-label={label}
-      size={16}
-      className={`shrink-0 ${priority === "urgent" ? "text-warn" : "text-muted"}`}
-    />
-  );
+  const [Icon, color] = PRIORITY[priority];
+  return <Icon aria-hidden size={16} className={`shrink-0 ${color}`} />;
 }

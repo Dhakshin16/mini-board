@@ -11,6 +11,7 @@
   --text: #20221f;
   --muted: #63675f;
   --accent: #0f6b5c;
+  --on-accent: #ffffff;
   --warn: #a34410;
 }
 
@@ -25,6 +26,7 @@
     --text: #e9ebe6;
     --muted: #a0a69c;
     --accent: #5cc4ae;
+    --on-accent: #0c1f1a;
     --warn: #f0975d;
   }
 }
@@ -38,6 +40,7 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
   --color-warn: var(--warn);
 
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
@@ -64,9 +67,12 @@ body {
   color: var(--text);
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+/* In the base layer, so utility classes on a component can override it. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
 }
 
 dialog::backdrop {
@@ -74,7 +80,7 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  dialog[open] {
+  .drawer[open] {
     animation: drawer-in 160ms ease-out;
   }
 }

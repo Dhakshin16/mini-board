@@ -1,40 +1,83 @@
 "use client";
 
-import { useEffect } from "react";
-import type { View } from "@/lib/issues";
+import { useEffect, useState } from "react";
+import type { StatusId, View } from "@/lib/issues";
 import { IssueBoard } from "./IssueBoard";
+import { IssueForm } from "./IssueForm";
 import { IssueList } from "./IssueList";
 import { boardStore, useBoard } from "./useBoard";
+import { focusedRow, focusIssue, moveFocus, useKeepIssueFocus } from "./useIssueFocus";
 import { ViewHeader } from "./ViewHeader";
 
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea"));
+type Form = { kind: "new"; statusId?: StatusId } | { kind: "edit"; id: string };
 
 export function Workspace({ view }: { view: View }) {
   const ready = useBoard((state) => state.ready);
   const issues = useBoard((state) => state.issues);
+  const [form, setForm] = useState<Form | null>(null);
+  const create = (statusId?: StatusId) => setForm({ kind: "new", statusId });
 
   useEffect(() => boardStore.getState().start(), []);
+  useKeepIssueFocus(issues);
 
+  // Block 6 turns this into the registry shared with the command menu and help sheet.
   useEffect(() => {
-    // Block 6 moves this into the shortcut registry.
+    const pick = (name: string) => {
+      const button = focusedRow()?.querySelector<HTMLElement>(`[data-picker=${name}] > button`);
+      button?.click();
+      return Boolean(button);
+    };
+    const arrow = (direction: Parameters<typeof moveFocus>[0]) => focusedRow() !== null && moveFocus(direction);
+    const plain: Record<string, () => boolean | void> = {
+      c: () => setForm({ kind: "new" }),
+      j: () => moveFocus("down"),
+      k: () => moveFocus("up"),
+      s: () => pick("status"),
+      p: () => pick("priority"),
+      arrowdown: () => arrow("down"),
+      arrowup: () => arrow("up"),
+      arrowleft: () => arrow("left"),
+      arrowright: () => arrow("right"),
+    };
+    const withCtrl: Record<string, () => void> = {
+      z: () => boardStore.getState().undo(),
+      "shift+z": () => boardStore.getState().redo(),
+    };
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z" || isTyping(event.target)) return;
-      event.preventDefault();
-      const { undo, redo } = boardStore.getState();
-      if (event.shiftKey) redo();
-      else undo();
+      const target = event.target as HTMLElement;
+      const typing = event.isComposing || target.isContentEditable || target.matches("input, textarea, select");
+      // An open dialog or menu handles its own keys.
+      if (typing || event.altKey || document.querySelector("dialog[open], :popover-open")) return;
+      const key = event.key.toLowerCase();
+      const ctrl = event.ctrlKey || event.metaKey;
+      const action = ctrl ? withCtrl[event.shiftKey ? `shift+${key}` : key] : event.shiftKey ? undefined : plain[key];
+      if (action && action() !== false) event.preventDefault();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const editing = form?.kind === "edit" ? issues[form.id] : undefined;
+  const props = { issues, onCreate: create, onOpen: (id: string) => setForm({ kind: "edit", id }) };
+
   return (
     <>
-      <ViewHeader view={view} />
+      <ViewHeader view={view} onCreate={create} />
       <div className="min-h-0 flex-1">
-        {!ready ? <Skeleton /> : view === "list" ? <IssueList issues={issues} /> : <IssueBoard issues={issues} />}
+        {!ready ? <Skeleton /> : view === "list" ? <IssueList {...props} /> : <IssueBoard {...props} />}
       </div>
+      {ready && form && (form.kind === "new" || editing) && (
+        <IssueForm
+          key={form.kind === "edit" ? form.id : "new"}
+          issue={editing}
+          statusId={form.kind === "new" ? form.statusId : undefined}
+          onClose={(createdId) => {
+            setForm(null);
+            if (createdId) focusIssue(createdId);
+          }}
+        />
+      )}
     </>
   );
 }

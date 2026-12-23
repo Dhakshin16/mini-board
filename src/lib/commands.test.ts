@@ -49,6 +49,15 @@ describe("builders", () => {
     expect(moveIssue(issues, "missing", "done", "end", NOW)).toBeNull();
   });
 
+  it("save a title, priority and status change as one undo step", () => {
+    const issues = board(["a", "todo"], ["z", "done"]);
+    const command = editIssues(issues, ["a"], { title: "new", priority: "high", statusId: "done" }, NOW)!;
+    const after = apply(issues, command);
+    expect(after.a).toMatchObject({ title: "new", priority: "high" });
+    expect(ids(after, "done")).toEqual(["z", "a"]);
+    expect(apply(after, invert(command))).toEqual(issues);
+  });
+
   it("ignore deleted issues", () => {
     const issues = board(["a", "todo"]);
     const after = run(issues, deleteIssues(issues, ["a"], NOW));

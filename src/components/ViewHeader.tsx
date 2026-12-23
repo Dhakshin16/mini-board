@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { VIEWS, viewHref, type View } from "@/lib/issues";
 import { HistoryControls, SaveStatus } from "./HistoryControls";
@@ -6,7 +7,7 @@ import { useBoard } from "./useBoard";
 
 const LABELS: Record<View, string> = { list: "List", board: "Board" };
 
-export function ViewHeader({ view }: { view: View }) {
+export function ViewHeader({ view, onCreate }: { view: View; onCreate: () => void }) {
   const count = useBoard((state) => Object.values(state.issues).filter((issue) => issue.deletedAt === null).length);
   return (
     <>
@@ -17,8 +18,18 @@ export function ViewHeader({ view }: { view: View }) {
           {count}
           <span className="sr-only"> issues</span>
         </span>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
           <HistoryControls />
+          {/* On phones this floats at the bottom right, within reach of the thumb. */}
+          <button
+            type="button"
+            aria-keyshortcuts="c"
+            onClick={() => onCreate()}
+            className="flex items-center justify-center gap-1.5 bg-accent font-medium text-on-accent hover:opacity-90 max-md:fixed max-md:right-4 max-md:bottom-6 max-md:z-30 max-md:size-14 max-md:rounded-full max-md:shadow-lg md:h-8 md:rounded-md md:px-3"
+          >
+            <Plus aria-hidden size={16} />
+            <span className="max-md:sr-only">New issue</span>
+          </button>
         </div>
         <nav aria-label="Layout" className="flex rounded-md border border-line p-0.5">
           {VIEWS.map((option) => (
