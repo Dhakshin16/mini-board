@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { apply, createIssue, deleteIssues, editIssues, invert, moveIssue, setStatus, type Command } from "./commands";
-import { STATUSES, type Issue, type Issues, type StatusId } from "./issues";
+import { apply, createIssue, deleteIssues, editIssues, invert, moveIssue, setStatus, toggleLabel, type Command } from "./commands";
+import { issueSchema, LABELS, STATUSES, type Issue, type Issues, type StatusId } from "./issues";
 import { column, stepFrom, type Direction } from "./order";
 
 const NOW = 1_000;
@@ -113,6 +113,41 @@ describe("builders", () => {
   });
 });
 
+describe("assignee and labels", () => {
+  it("leave the other fields alone", () => {
+    const issues = run(board(["a", "todo"]), toggleLabel(board(["a", "todo"]), ["a"], "bug", NOW));
+    const assigned = run(issues, editIssues(issues, ["a"], { assigneeId: "asha" }, NOW));
+    const renamed = run(assigned, editIssues(assigned, ["a"], { title: "new" }, NOW));
+    expect(renamed.a).toMatchObject({ title: "new", assigneeId: "asha", labelIds: ["bug"] });
+  });
+
+  it("add a label to all when only some have it, then remove it from all", () => {
+    let issues = board(["a", "todo"], ["b", "todo"]);
+    issues = run(issues, toggleLabel(issues, ["a"], "docs", NOW));
+    const add = toggleLabel(issues, ["a", "b"], "docs", NOW)!;
+    expect(add.label).toBe("Added Docs to PRA-2");
+    issues = apply(issues, add);
+    expect([issues.a.labelIds, issues.b.labelIds]).toEqual([["docs"], ["docs"]]);
+    const remove = toggleLabel(issues, ["a", "b"], "docs", NOW)!;
+    expect(remove.label).toBe("Removed Docs from 2 issues");
+    expect(apply(issues, remove).a.labelIds).toEqual([]);
+  });
+
+  it("undo a label even after another tab sent back an equal copy", () => {
+    const issues = board(["a", "todo"]);
+    const command = toggleLabel(issues, ["a"], "bug", NOW)!;
+    const copied = structuredClone(apply(issues, command));
+    expect(apply(copied, invert(command)).a.labelIds).toEqual([]);
+  });
+
+  it("load issues saved before these fields existed", () => {
+    const old: Partial<Issue> = { ...board(["a", "todo"]).a };
+    delete old.assigneeId;
+    delete old.labelIds;
+    expect(issueSchema.parse(old)).toMatchObject({ assigneeId: "none", labelIds: [] });
+  });
+});
+
 describe("undo", () => {
   it("reverses a bulk change in one step, positions included", () => {
     const issues = board(["a", "todo"], ["b", "todo"], ["c", "todo"], ["z", "done"]);
@@ -154,7 +189,9 @@ describe("undo", () => {
           () => setStatus(issues, [...new Set([pick(), pick(), pick()])], status, now),
           () => moveIssue(issues, pick(), status, random(2) ? { before: pick() } : { after: pick() }, now),
           () => deleteIssues(issues, [pick()], now),
-        ][random(6)]();
+          () => toggleLabel(issues, [pick(), pick()], LABELS[random(LABELS.length)].id, now),
+          () => editIssues(issues, [pick()], { assigneeId: random(2) ? "you" : "ben" }, now),
+        ][random(8)]();
         if (!command) continue;
         history.push(command);
         issues = apply(issues, command);

@@ -24,6 +24,7 @@ describe("filter", () => {
   it("combines search, status and priority", () => {
     expect(shown({ query: "undo" })).toEqual([3]);
     expect(shown({ query: "pra-4" })).toEqual([4]);
+    expect(shown({ query: "bug you" })).toEqual([3]);
     expect(shown({ status: ["todo", "done"], priority: ["high"] })).toEqual([1, 4]);
     expect(shown({ query: "nothing like this" })).toEqual([]);
     expect(shown({})).toHaveLength(7);

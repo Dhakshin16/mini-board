@@ -1,6 +1,7 @@
-import { editIssues } from "@/lib/commands";
-import { issueKey, type Issue } from "@/lib/issues";
-import { PriorityPicker, StatusPicker } from "./PropertyPicker";
+import { editIssues, toggleLabel } from "@/lib/commands";
+import { issueKey, labelName, type Issue } from "@/lib/issues";
+import { LabelIcon } from "./IssueIcons";
+import { AssigneePicker, LabelPicker, PriorityPicker, StatusPicker } from "./PropertyPicker";
 import { useBoard } from "./useBoard";
 import { rowIds } from "./useIssueFocus";
 import { selection, useSelected, useSelection } from "./useSelection";
@@ -26,6 +27,44 @@ export function IssuePriority({ issue }: { issue: Issue }) {
       value={issue.priority}
       onPick={(priority) => run((issues) => editIssues(issues, [issue.id], { priority }, Date.now()))}
     />
+  );
+}
+
+export function IssueAssignee({ issue }: { issue: Issue }) {
+  const run = useBoard((state) => state.run);
+  return (
+    <AssigneePicker
+      label={`Assignee of ${issueKey(issue)}`}
+      value={issue.assigneeId}
+      onPick={(assigneeId) => run((issues) => editIssues(issues, [issue.id], { assigneeId }, Date.now()))}
+    />
+  );
+}
+
+/** The button that opens the label menu. The labels themselves are drawn by LabelChips. */
+export function IssueLabels({ issue }: { issue: Issue }) {
+  const run = useBoard((state) => state.run);
+  return (
+    <LabelPicker
+      look="icon"
+      label={`Labels of ${issueKey(issue)}`}
+      values={[issue.labelIds]}
+      onToggle={(id) => run((issues) => toggleLabel(issues, [issue.id], id, Date.now()))}
+    />
+  );
+}
+
+/** `compact` shows only the dots on small screens. The names are still read out. */
+export function LabelChips({ issue, compact = false }: { issue: Issue; compact?: boolean }) {
+  return (
+    <ul aria-label="Labels" className="flex flex-wrap gap-1">
+      {issue.labelIds.map((id) => (
+        <li key={id} className={`flex items-center text-xs text-muted ${compact ? "lg:rounded-full lg:border lg:border-line lg:pr-2 lg:pl-1" : "rounded-full border border-line pr-2 pl-1"}`}>
+          <LabelIcon label={id} />
+          <span className={compact ? "max-lg:sr-only" : ""}>{labelName(id)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -18,6 +18,7 @@ npm run build
 - Create, edit and delete issues. Unfinished text is kept as a draft.
 - Drag cards by mouse or touch, or make the same moves by keyboard.
 - Select several issues and change or delete them together, as one undo step.
+- Set status, priority, assignee and labels from a row, a card, the form or the command menu.
 - Undo and redo for every change, including deletes.
 - Search and filters that live in the URL, so refresh, Back and shared links work.
 - A command menu (Ctrl+K) and a sheet of all shortcuts (?).
@@ -35,7 +36,7 @@ npm run build
 | ? | Show all shortcuts |
 | J / K or arrows | Move between issues |
 | Enter | Open the issue |
-| S / P | Change status / priority |
+| S / P / A / L | Change status / priority / assignee / labels |
 | X | Select or deselect the issue |
 | Shift+J / Shift+K | Extend the selection |
 | Ctrl+A | Select all issues shown |
@@ -57,13 +58,14 @@ Next.js, React, TypeScript, Tailwind, Zustand and Zod.
 
 ## Checks
 
-- 39 unit tests cover commands, ordering, undo, saving, filters, selection, drafts and shortcuts.
-- An axe scan found no WCAG 2.2 A or AA violations after fixes. It covered the board with its forms, menus and dialogs (light and dark on desktop, dark at 390px) and the list (light, desktop). Automated scans catch only part of the problems. The scan was run before multi-select was added. The app has not been tested with a screen reader.
+- 43 unit tests cover commands, ordering, undo, saving, filters, selection, drafts and shortcuts.
+- An axe scan found no WCAG 2.2 A or AA violations after fixes. It covered the list and the board with a selection, their menus and the edit form, in light and dark on desktop and in light at 320px. Automated scans catch only part of the problems. The app has not been tested with a screen reader.
 - Tested in Chromium: saving fails, storage is damaged, an issue is deleted in another tab during a drag or an edit, the page crashes, 1,000 issues.
 
 ## Known limits
 
-- One team, one user. No assignees, labels or comments.
+- One team, one user, no comments. The people and labels are fixed lists of made-up examples.
+- Search finds labels and assignees, but only status and priority have a filter menu.
 - Dragging, and moving with Ctrl+Shift+arrows, move one issue at a time, even when several are selected.
 - An open page keeps working without a connection, but a refresh needs one.
 - Touch and phone layouts were tested in a simulated phone, not on a real one.

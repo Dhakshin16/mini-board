@@ -1,4 +1,4 @@
-import { issueKey, PRIORITIES, STATUSES, type Issue, type Issues, type Priority, type StatusId } from "./issues";
+import { issueKey, labelName, personName, PRIORITIES, STATUSES, type Issue, type Issues, type Priority, type StatusId } from "./issues";
 
 export interface Filter {
   query: string;
@@ -45,7 +45,15 @@ export function matches(text: string, query: string): boolean {
     .every((word) => haystack.includes(word));
 }
 
-export const searchText = (issue: Issue) => `${issueKey(issue)} ${issue.title} ${issue.description}`;
+/** What search looks at. Labels and the assignee are included, so "bug asha" works. */
+export const searchText = (issue: Issue) =>
+  [
+    issueKey(issue),
+    issue.title,
+    issue.description,
+    ...issue.labelIds.map(labelName),
+    issue.assigneeId === "none" ? "" : personName(issue.assigneeId),
+  ].join(" ");
 
 /** The issues to show. Deleted ones are always left out. */
 export function applyFilter(issues: Issues, filter: Filter): Issues {

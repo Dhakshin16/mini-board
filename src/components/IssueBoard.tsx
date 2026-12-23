@@ -3,7 +3,7 @@ import { issueKey, STATUSES, type Issue } from "@/lib/issues";
 import { column } from "@/lib/order";
 import { StatusIcon } from "./IssueIcons";
 import { AddButton, type ViewProps } from "./IssueList";
-import { IssuePriority, IssueStatus, OpenIssue, SelectBox } from "./IssueParts";
+import { IssueAssignee, IssueLabels, IssuePriority, IssueStatus, LabelChips, OpenIssue, SelectBox } from "./IssueParts";
 import { useCardDrag } from "./useCardDrag";
 import { useSelected } from "./useSelection";
 
@@ -99,10 +99,17 @@ const Card = memo(function Card({ issue, dropAbove, dragging, onOpen, onPointerD
       <div className="-mt-2 -mr-2 flex items-center text-xs text-muted tabular-nums">
         <span className="mr-auto">{issueKey(issue)}</span>
         <SelectBox issue={issue} />
+        <IssueLabels issue={issue} />
+        <IssueAssignee issue={issue} />
         <IssuePriority issue={issue} />
         <IssueStatus issue={issue} />
       </div>
       <OpenIssue issue={issue} onOpen={onOpen} className="block min-h-6 w-full wrap-anywhere" />
+      {issue.labelIds.length > 0 && (
+        <div className="mt-2">
+          <LabelChips issue={issue} />
+        </div>
+      )}
     </li>
   );
 });

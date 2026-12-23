@@ -1,6 +1,6 @@
-import { deleteIssues, describe, editIssues, moveIssue, type IssueEdit } from "@/lib/commands";
+import { deleteIssues, describe, editIssues, moveIssue, toggleLabel, type IssueEdit } from "@/lib/commands";
 import { NO_FILTER } from "@/lib/filter";
-import { PRIORITIES, STATUSES, type Issue, type Issues } from "@/lib/issues";
+import { LABELS, PEOPLE, PRIORITIES, STATUSES, type Issue, type Issues } from "@/lib/issues";
 import { stepFrom, type Direction } from "@/lib/order";
 import { boardStore } from "./useBoard";
 import { setFilter } from "./useFilter";
@@ -67,6 +67,8 @@ export function buildActions({ visible, create, toggleView, openMenu, openHelp }
     { id: "open", title: "Open issue", group: "This issue", keys: ["enter"], keyOnly: true, run: () => false },
     { id: "status", title: "Change status", group: "This issue", keys: ["s"], keyOnly: true, run: () => pick("status") },
     { id: "priority", title: "Change priority", group: "This issue", keys: ["p"], keyOnly: true, run: () => pick("priority") },
+    { id: "assignee", title: "Change assignee", group: "This issue", keys: ["a"], keyOnly: true, run: () => pick("assignee") },
+    { id: "label", title: "Change labels", group: "This issue", keys: ["l"], keyOnly: true, run: () => pick("label") },
     { id: "move-up", title: "Move up", group: "This issue", keys: ["mod+shift+arrowup"], keyOnly: true, run: move("up") },
     { id: "move-down", title: "Move down", group: "This issue", keys: ["mod+shift+arrowdown"], keyOnly: true, run: move("down") },
     { id: "move-left", title: "Move to previous status", group: "This issue", keys: ["mod+shift+arrowleft"], keyOnly: true, run: move("left") },
@@ -107,6 +109,23 @@ export function issueActions(issues: Issue[], open: (id: string) => void): Actio
     ...PRIORITIES.filter((priority) => issues.some((issue) => issue.priority !== priority.id)).map(
       (priority): Action => ({ id: `set-${priority.id}`, title: `Set ${name} priority to ${priority.name}`, group, run: edit({ priority: priority.id }) }),
     ),
+    ...PEOPLE.filter((person) => issues.some((issue) => issue.assigneeId !== person.id)).map(
+      (person): Action => ({
+        id: `assign-${person.id}`,
+        title: person.id === "none" ? `Unassign ${name}` : `Assign ${name} to ${person.name}`,
+        group,
+        run: edit({ assigneeId: person.id }),
+      }),
+    ),
+    ...LABELS.map((label): Action => {
+      const all = issues.every((issue) => issue.labelIds.includes(label.id));
+      return {
+        id: `label-${label.id}`,
+        title: all ? `Remove label ${label.name} from ${name}` : `Add label ${label.name} to ${name}`,
+        group,
+        run: () => run((current) => toggleLabel(current, ids, label.id, Date.now())),
+      };
+    }),
     { id: "delete", title: `Delete ${name}`, group, run: () => run((all) => deleteIssues(all, ids, Date.now())) },
   ];
 }

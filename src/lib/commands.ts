@@ -1,5 +1,18 @@
 import type { z } from "zod";
-import { issueKey, issueSchema, statusName, type Issue, type Issues, type StatusId } from "./issues";
+import {
+  assigneeSchema,
+  issueKey,
+  issueSchema,
+  labelName,
+  labelsSchema,
+  personName,
+  statusName,
+  withLabel,
+  type Issue,
+  type Issues,
+  type LabelId,
+  type StatusId,
+} from "./issues";
 import { column, keyAt, type Position } from "./order";
 
 type Patch = Partial<Omit<Issue, "id" | "number" | "createdAt">>;
@@ -18,6 +31,10 @@ export interface Command {
   changes: Change[];
 }
 
+/** Compares by content, because a list of labels is a new array after a reload or a message from another tab. */
+export const same = (a: unknown, b: unknown) =>
+  Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((item, index) => item === b[index]) : a === b;
+
 export function apply(issues: Issues, command: Command): Issues {
   const next: Record<string, Issue> = { ...issues };
   for (const change of command.changes) {
@@ -29,7 +46,7 @@ export function apply(issues: Issues, command: Command): Issues {
       // Only touch fields that still hold the value we expect. This stops an undo
       // from overwriting a newer edit made in another tab.
       const safe = Object.entries(change.to).filter(
-        ([field]) => current[field as keyof Patch] === change.from[field as keyof Patch],
+        ([field]) => same(current[field as keyof Patch], change.from[field as keyof Patch]),
       );
       next[change.id] = { ...current, ...Object.fromEntries(safe) };
     }
@@ -53,7 +70,7 @@ export const changedIds = (command: Command) =>
 
 /** Records only the fields that really change. Returns null when nothing does. */
 function patchIssue(issue: Issue, patch: Patch, now: number): Change | null {
-  const fields = (Object.keys(patch) as (keyof Patch)[]).filter((field) => patch[field] !== issue[field]);
+  const fields = (Object.keys(patch) as (keyof Patch)[]).filter((field) => !same(patch[field], issue[field]));
   if (fields.length === 0) return null;
   const from: Patch = { updatedAt: issue.updatedAt };
   const to: Patch = { updatedAt: now };
@@ -77,7 +94,7 @@ function command(label: string, changes: (Change | null)[]): Command | null {
 
 // Builders. Each returns null when there is nothing to do, so undo history has no empty steps.
 
-export type NewIssue = Pick<Issue, "title"> & Partial<Pick<Issue, "description" | "statusId" | "priority">>;
+export type NewIssue = Pick<Issue, "title"> & Partial<Pick<Issue, "description" | "statusId" | "priority" | "assigneeId" | "labelIds">>;
 
 /** Throws a ZodError if the title is empty or too long. */
 export function createIssue(issues: Issues, input: NewIssue, id: string, now: number): Command {
@@ -89,6 +106,8 @@ export function createIssue(issues: Issues, input: NewIssue, id: string, now: nu
     description: input.description ?? "",
     statusId,
     priority: input.priority ?? "none",
+    assigneeId: input.assigneeId,
+    labelIds: input.labelIds,
     orderKey: keyAt(issues, statusId, "end"),
     createdAt: now,
     updatedAt: now,
@@ -97,7 +116,11 @@ export function createIssue(issues: Issues, input: NewIssue, id: string, now: nu
   return { label: `Created ${issueKey(issue)}`, changes: [{ kind: "create", issue }] };
 }
 
-const editable = issueSchema.pick({ title: true, description: true, priority: true, statusId: true }).partial();
+// Uses the schemas without defaults: a default here would reset the field on every other edit.
+const editable = issueSchema
+  .pick({ title: true, description: true, priority: true, statusId: true })
+  .extend({ assigneeId: assigneeSchema, labelIds: labelsSchema })
+  .partial();
 export type IssueEdit = z.infer<typeof editable>;
 
 /**
@@ -122,10 +145,24 @@ export function editIssues(issues: Issues, ids: string[], edit: IssueEdit, now: 
     }
     return change;
   });
-  const onlyMoved = statusId !== undefined && Object.keys(fields).length === 0;
+  const names = describe(edited);
+  const [field, ...others] = Object.keys(edit);
+  let text = `Edited ${names}`;
+  if (others.length === 0 && field === "statusId") text = `Moved ${names} to ${statusName(statusId!)}`;
+  if (others.length === 0 && field === "assigneeId")
+    text = edit.assigneeId === "none" ? `Unassigned ${names}` : `Assigned ${names} to ${personName(edit.assigneeId!)}`;
+  return command(text, changes);
+}
+
+/** Adds the label to every issue. If they all have it already, removes it from them instead. */
+export function toggleLabel(issues: Issues, ids: string[], label: LabelId, now: number): Command | null {
+  const list = live(issues, ids);
+  const on = !list.every((issue) => issue.labelIds.includes(label));
+  const affected = list.filter((issue) => issue.labelIds.includes(label) !== on);
+  const text = on ? `Added ${labelName(label)} to` : `Removed ${labelName(label)} from`;
   return command(
-    onlyMoved ? `Moved ${describe(edited)} to ${statusName(statusId)}` : `Edited ${describe(edited)}`,
-    changes,
+    `${text} ${describe(affected)}`,
+    affected.map((issue) => patchIssue(issue, { labelIds: withLabel(issue.labelIds, label, on) }, now)),
   );
 }
 

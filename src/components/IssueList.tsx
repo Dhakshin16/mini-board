@@ -3,7 +3,7 @@ import { memo } from "react";
 import { issueKey, STATUSES, type Issue, type Issues, type StatusId } from "@/lib/issues";
 import { column } from "@/lib/order";
 import { StatusIcon } from "./IssueIcons";
-import { IssuePriority, IssueStatus, OpenIssue, SelectBox } from "./IssueParts";
+import { IssueAssignee, IssueLabels, IssuePriority, IssueStatus, LabelChips, OpenIssue, SelectBox } from "./IssueParts";
 import { useSelected } from "./useSelection";
 
 export interface ViewProps {
@@ -46,13 +46,20 @@ const Row = memo(function Row({ issue, onOpen }: { issue: Issue; onOpen: ViewPro
     <li
       data-issue={issue.id}
       data-selected={selected || undefined}
-      className="group relative flex h-touch items-center gap-1 border-b border-line pr-4 pl-2 hover:bg-hover data-selected:bg-accent/12 has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:-outline-offset-2 has-[[data-open]:focus-visible]:outline-accent md:h-row"
+      className="group relative flex h-touch items-center gap-1 border-b border-line pr-2 pl-2 hover:bg-hover data-selected:bg-accent/12 has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:-outline-offset-2 has-[[data-open]:focus-visible]:outline-accent md:h-row"
     >
       <SelectBox issue={issue} />
       <IssuePriority issue={issue} />
       <span className="hidden w-14 shrink-0 text-muted tabular-nums md:block">{issueKey(issue)}</span>
       <IssueStatus issue={issue} />
-      <OpenIssue issue={issue} onOpen={onOpen} className="ml-1 truncate" />
+      <OpenIssue issue={issue} onOpen={onOpen} className="ml-1 min-w-0 flex-1 truncate" />
+      {issue.labelIds.length > 0 && (
+        <div className="shrink-0">
+          <LabelChips compact issue={issue} />
+        </div>
+      )}
+      <IssueLabels issue={issue} />
+      <IssueAssignee issue={issue} />
     </li>
   );
 });

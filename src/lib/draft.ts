@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { issueSchema } from "./issues";
+import { assigneeSchema, issueSchema, labelsSchema } from "./issues";
 
 // Titles are not limited here: an unfinished draft may be empty or too long.
 const draftSchema = z
@@ -8,6 +8,8 @@ const draftSchema = z
     description: z.string(),
     statusId: issueSchema.shape.statusId,
     priority: issueSchema.shape.priority,
+    assigneeId: assigneeSchema,
+    labelIds: labelsSchema,
   })
   .partial();
 

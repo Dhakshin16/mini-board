@@ -1,9 +1,9 @@
 "use client";
 
-import { X } from "lucide-react";
-import { deleteIssues, editIssues, type IssueEdit } from "@/lib/commands";
+import { Trash2, X } from "lucide-react";
+import { deleteIssues, editIssues, toggleLabel, type IssueEdit } from "@/lib/commands";
 import type { Issue } from "@/lib/issues";
-import { BulkPicker } from "./PropertyPicker";
+import { barButton, BulkPicker, LabelPicker } from "./PropertyPicker";
 import { useBoard } from "./useBoard";
 import { focusIssue } from "./useIssueFocus";
 import { selection } from "./useSelection";
@@ -24,20 +24,28 @@ export function BulkBar({ issues }: { issues: Issue[] }) {
           data-bulk
           role="group"
           aria-label="Selected issues"
-          className="flex h-14 shrink-0 items-center gap-1 border-t border-line px-2 md:h-12 md:px-4"
+          className="flex h-14 shrink-0 items-center border-t md:gap-1 md:px-4 border-line px-2 md:h-12"
         >
-          <span aria-hidden className="px-2 font-medium whitespace-nowrap tabular-nums">
+          <span aria-hidden className="px-1.5 font-medium whitespace-nowrap tabular-nums">
             {issues.length}
-            <span className="max-[359px]:hidden"> selected</span>
+            <span className="max-md:hidden"> selected</span>
           </span>
           <BulkPicker property="status" values={issues.map((issue) => issue.statusId)} onPick={(statusId) => edit({ statusId })} />
           <BulkPicker property="priority" values={issues.map((issue) => issue.priority)} onPick={(priority) => edit({ priority })} />
+          <BulkPicker property="assignee" values={issues.map((issue) => issue.assigneeId)} onPick={(assigneeId) => edit({ assigneeId })} />
+          <LabelPicker
+            look="bar"
+            label="Labels of selected issues"
+            values={issues.map((issue) => issue.labelIds)}
+            onToggle={(id) => run((all) => toggleLabel(all, ids, id, Date.now()))}
+          />
           <button
             type="button"
             onClick={() => run((all) => deleteIssues(all, ids, Date.now()))}
-            className="h-touch rounded-md px-3 text-warn hover:bg-hover md:h-8"
+            className={`${barButton} text-warn`}
           >
-            Delete
+            <Trash2 aria-hidden size={16} className="md:hidden" />
+            <span className="max-md:sr-only">Delete</span>
           </button>
           <button
             type="button"

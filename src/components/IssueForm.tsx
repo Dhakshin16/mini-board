@@ -2,10 +2,10 @@
 
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { createIssue, deleteIssues, editIssues } from "@/lib/commands";
+import { createIssue, deleteIssues, editIssues, same } from "@/lib/commands";
 import { readDraft, writeDraft, type Draft } from "@/lib/draft";
-import { issueKey, issueSchema, type Issue, type StatusId } from "@/lib/issues";
-import { PriorityPicker, StatusPicker } from "./PropertyPicker";
+import { issueKey, issueSchema, withLabel, type Issue, type StatusId } from "@/lib/issues";
+import { AssigneePicker, LabelPicker, PriorityPicker, StatusPicker } from "./PropertyPicker";
 import { useBoard } from "./useBoard";
 
 interface Props {
@@ -37,6 +37,8 @@ export function IssueForm({ issue, statusId, onClose }: Props) {
     description: issue?.description ?? "",
     statusId: issue?.statusId ?? statusId ?? "backlog",
     priority: issue?.priority ?? "none",
+    assigneeId: issue?.assigneeId ?? "none",
+    labelIds: issue?.labelIds ?? [],
   }));
   const [changes, setChanges] = useState<Draft>(() => {
     const draft = readDraft(draftId);
@@ -60,7 +62,7 @@ export function IssueForm({ issue, statusId, onClose }: Props) {
 
   function change(edit: Draft) {
     const next = { ...changes, ...edit };
-    for (const key of Object.keys(next) as (keyof Draft)[]) if (next[key] === base[key]) delete next[key];
+    for (const key of Object.keys(next) as (keyof Draft)[]) if (same(next[key], base[key])) delete next[key];
     update(next);
     if (edit.title !== undefined) setError("");
   }
@@ -156,6 +158,13 @@ export function IssueForm({ issue, statusId, onClose }: Props) {
         <div className="flex flex-wrap gap-2">
           <StatusPicker showName label="Status" value={values.statusId} onPick={(picked) => change({ statusId: picked })} />
           <PriorityPicker showName label="Priority" value={values.priority} onPick={(picked) => change({ priority: picked })} />
+          <AssigneePicker showName label="Assignee" value={values.assigneeId} onPick={(picked) => change({ assigneeId: picked })} />
+          <LabelPicker
+            look="field"
+            label="Labels"
+            values={[values.labelIds]}
+            onToggle={(picked) => change({ labelIds: withLabel(values.labelIds, picked, !values.labelIds.includes(picked)) })}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">

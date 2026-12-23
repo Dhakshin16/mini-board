@@ -82,6 +82,23 @@ body {
   }
 }
 
+/* Label dots. Each has at least 3:1 contrast on both light and dark surfaces. */
+[data-label="bug"] {
+  background: #d1495b;
+}
+[data-label="feature"] {
+  background: #7a6ff0;
+}
+[data-label="improvement"] {
+  background: #2f8fc4;
+}
+[data-label="design"] {
+  background: #c2702a;
+}
+[data-label="docs"] {
+  background: #5f8f3e;
+}
+
 dialog::backdrop {
   background: rgb(0 0 0 / 0.45);
 }

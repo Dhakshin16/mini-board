@@ -17,6 +17,39 @@ export const PRIORITIES = [
   { id: "low", name: "Low" },
 ] as const;
 
+/** Made-up people. A server version would load the team instead. */
+export const PEOPLE = [
+  { id: "none", name: "No assignee" },
+  { id: "you", name: "You" },
+  { id: "asha", name: "Asha Rao" },
+  { id: "ben", name: "Ben Okafor" },
+  { id: "mei", name: "Mei Lin" },
+] as const;
+
+export const LABELS = [
+  { id: "bug", name: "Bug" },
+  { id: "feature", name: "Feature" },
+  { id: "improvement", name: "Improvement" },
+  { id: "design", name: "Design" },
+  { id: "docs", name: "Docs" },
+] as const;
+
+export type PersonId = (typeof PEOPLE)[number]["id"];
+export type LabelId = (typeof LABELS)[number]["id"];
+
+export const personName = (id: PersonId) => PEOPLE.find((person) => person.id === id)!.name;
+/** "AR" for Asha Rao, "" for nobody. */
+export const initials = (id: PersonId) =>
+  id === "none" ? "" : personName(id).split(" ").map((word) => word[0]).join("");
+export const labelName = (id: LabelId) => LABELS.find((label) => label.id === id)!.name;
+
+/** Adds or removes one label. The result always follows the order of LABELS. */
+export const withLabel = (current: readonly LabelId[], id: LabelId, on: boolean): LabelId[] =>
+  LABELS.map((label) => label.id).filter((other) => (other === id ? on : current.includes(other)));
+
+export const assigneeSchema = z.enum(["none", "you", "asha", "ben", "mei"]);
+export const labelsSchema = z.array(z.enum(["bug", "feature", "improvement", "design", "docs"]));
+
 export const statusName = (id: StatusId) => STATUSES.find((status) => status.id === id)!.name;
 
 export const issueSchema = z.object({
@@ -26,6 +59,9 @@ export const issueSchema = z.object({
   description: z.string(),
   statusId: z.enum(["backlog", "todo", "progress", "done", "cancelled"]),
   priority: z.enum(["none", "low", "medium", "high", "urgent"]),
+  // The defaults fill in issues that were saved before these fields existed.
+  assigneeId: assigneeSchema.default("none"),
+  labelIds: labelsSchema.default([]),
   /** Position inside its status column. Compared as plain text; see order.ts. */
   orderKey: z.string().min(1),
   createdAt: z.number(),
