@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/* Design tokens. When matching a target, change these values, not the components. */
+:root {
+  color-scheme: light;
+  --app: #f4f4f1;
+  --panel: #fdfdfb;
+  --raised: #ffffff;
+  --hover: #ecece7;
+  --line: #deded7;
+  --text: #20221f;
+  --muted: #63675f;
+  --accent: #0f6b5c;
+  --warn: #a34410;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --app: #121412;
+    --panel: #181a18;
+    --raised: #212421;
+    --hover: #282c28;
+    --line: #313531;
+    --text: #e9ebe6;
+    --muted: #a0a69c;
+    --accent: #5cc4ae;
+    --warn: #f0975d;
+  }
+}
+
+@theme inline {
+  --color-app: var(--app);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-warn: var(--warn);
+
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 15px;
+  --text-base--line-height: 22px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --spacing-sidebar: 240px;
+  --spacing-column: 320px;
+  --spacing-row: 36px;
+  --spacing-touch: 44px;
+}
+
+body {
+  background: var(--app);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: drawer-in 160ms ease-out;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
