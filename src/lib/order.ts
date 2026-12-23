@@ -1,5 +1,5 @@
 import { generateKeyBetween } from "fractional-indexing";
-import type { Issue, Issues, StatusId } from "./issues";
+import { STATUSES, type Issue, type Issues, type StatusId } from "./issues";
 
 /** Where to drop an issue, described by a neighbour the user can see. */
 export type Position = { before: string } | { after: string } | "end";
@@ -31,4 +31,36 @@ export function keyAt(issues: Issues, statusId: StatusId, position: Position, mo
   // Two tabs can create the same key, and nothing fits between equal keys, so skip past them.
   const next = others.slice(index).find((issue) => previous === null || issue.orderKey > previous);
   return generateKeyBetween(previous, next?.orderKey ?? null);
+}
+
+export type Direction = "up" | "down" | "left" | "right";
+
+/** Where a keyboard move should land. Uses the same positions as a drop, so both behave alike. */
+export function stepFrom(
+  visible: Issues,
+  id: string,
+  direction: Direction,
+): { statusId: StatusId; position: Position } | null {
+  const issue = visible[id];
+  if (!issue || issue.deletedAt !== null) return null;
+  const cards = column(visible, issue.statusId);
+  const index = cards.findIndex((card) => card.id === id);
+  if (direction === "up" || direction === "down") {
+    const neighbour = cards[index + (direction === "up" ? -1 : 1)];
+    if (!neighbour) return null;
+    return {
+      statusId: issue.statusId,
+      position: direction === "up" ? { before: neighbour.id } : { after: neighbour.id },
+    };
+  }
+  const status = STATUSES[STATUSES.findIndex((item) => item.id === issue.statusId) + (direction === "left" ? -1 : 1)];
+  if (!status) return null;
+  // Keep the same height where possible.
+  const target = column(visible, status.id);
+  const neighbour = target[index];
+  const last = target.at(-1);
+  return {
+    statusId: status.id,
+    position: neighbour ? { before: neighbour.id } : last ? { after: last.id } : "end",
+  };
 }

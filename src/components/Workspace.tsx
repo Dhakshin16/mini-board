@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { moveIssue } from "@/lib/commands";
 import type { StatusId, View } from "@/lib/issues";
+import { stepFrom, type Direction } from "@/lib/order";
 import { IssueBoard } from "./IssueBoard";
 import { IssueForm } from "./IssueForm";
 import { IssueList } from "./IssueList";
+import { Toast } from "./Toast";
 import { boardStore, useBoard } from "./useBoard";
 import { focusedRow, focusIssue, moveFocus, useKeepIssueFocus } from "./useIssueFocus";
 import { ViewHeader } from "./ViewHeader";
@@ -27,7 +30,15 @@ export function Workspace({ view }: { view: View }) {
       button?.click();
       return Boolean(button);
     };
-    const arrow = (direction: Parameters<typeof moveFocus>[0]) => focusedRow() !== null && moveFocus(direction);
+    const arrow = (direction: Direction) => focusedRow() !== null && moveFocus(direction);
+    const move = (direction: Direction) => {
+      const id = focusedRow()?.dataset.issue;
+      if (!id) return false;
+      boardStore.getState().run((all) => {
+        const step = stepFrom(all, id, direction);
+        return step && moveIssue(all, id, step.statusId, step.position, Date.now());
+      });
+    };
     const plain: Record<string, () => boolean | void> = {
       c: () => setForm({ kind: "new" }),
       j: () => moveFocus("down"),
@@ -39,9 +50,13 @@ export function Workspace({ view }: { view: View }) {
       arrowleft: () => arrow("left"),
       arrowright: () => arrow("right"),
     };
-    const withCtrl: Record<string, () => void> = {
+    const withCtrl: Record<string, () => boolean | void> = {
       z: () => boardStore.getState().undo(),
       "shift+z": () => boardStore.getState().redo(),
+      "shift+arrowup": () => move("up"),
+      "shift+arrowdown": () => move("down"),
+      "shift+arrowleft": () => move("left"),
+      "shift+arrowright": () => move("right"),
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -67,6 +82,7 @@ export function Workspace({ view }: { view: View }) {
       <div className="min-h-0 flex-1">
         {!ready ? <Skeleton /> : view === "list" ? <IssueList {...props} /> : <IssueBoard {...props} />}
       </div>
+      <Toast />
       {ready && form && (form.kind === "new" || editing) && (
         <IssueForm
           key={form.kind === "edit" ? form.id : "new"}

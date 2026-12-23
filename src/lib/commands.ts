@@ -143,10 +143,13 @@ export function moveIssue(
   if (position !== "end" && Object.values(position).includes(id)) return null; // Dropped on itself.
   const change = patchIssue(issue, { statusId, orderKey: keyAt(issues, statusId, position, id) }, now);
   if (!change) return null;
-  const result: Command = { label: `Moved ${issueKey(issue)} to ${statusName(statusId)}`, changes: [change] };
+  const result: Command = { label: "", changes: [change] };
+  const order = (state: Issues) => column(state, statusId).map((item) => item.id);
+  const after = order(apply(issues, result));
   // Dropping a card back where it was should not add an undo step.
-  const order = (state: Issues) => column(state, statusId).map((item) => item.id).join();
-  return order(issues) === order(apply(issues, result)) ? null : result;
+  if (order(issues).join() === after.join()) return null;
+  const place = `${after.indexOf(id) + 1} of ${after.length}`;
+  return { ...result, label: `Moved ${issueKey(issue)} to ${statusName(statusId)}, ${place}` };
 }
 
 export function deleteIssues(issues: Issues, ids: string[], now: number): Command | null {

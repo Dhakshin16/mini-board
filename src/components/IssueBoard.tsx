@@ -3,24 +3,32 @@ import { column } from "@/lib/order";
 import { StatusIcon } from "./IssueIcons";
 import { AddButton, type ViewProps } from "./IssueList";
 import { IssuePriority, IssueStatus, OpenIssue } from "./IssueParts";
+import { useCardDrag } from "./useCardDrag";
 
 export function IssueBoard({ issues, onOpen, onCreate }: ViewProps) {
+  const { drag, board, ghost, onPointerDown } = useCardDrag();
+  const dragged = drag && issues[drag.id];
   return (
     // Focusable so keyboard users can scroll the columns sideways.
     <div
+      ref={board}
       role="region"
       aria-label="Board"
       tabIndex={0}
-      className="flex h-full snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto p-4 -outline-offset-2 md:snap-none"
+      className={`flex h-full scroll-px-4 gap-3 overflow-x-auto p-4 -outline-offset-2 ${
+        drag ? "cursor-grabbing select-none" : "snap-x snap-mandatory md:snap-none"
+      }`}
     >
       {STATUSES.map((status) => {
         const cards = column(issues, status.id);
+        const target = drag?.target?.statusId === status.id ? drag.target : null;
         return (
           <section
             key={status.id}
             data-group
+            data-status={status.id}
             aria-labelledby={`column-${status.id}`}
-            className="flex w-column max-w-[calc(100vw-48px)] shrink-0 snap-start flex-col rounded-lg bg-app"
+            className={`flex w-column max-w-[calc(100vw-48px)] shrink-0 snap-start flex-col rounded-lg ${target ? "bg-hover" : "bg-app"}`}
           >
             <div className="flex h-10 shrink-0 items-center pr-2 pl-3">
               <h2 id={`column-${status.id}`} className="flex items-center gap-2 font-medium">
@@ -31,12 +39,16 @@ export function IssueBoard({ issues, onOpen, onCreate }: ViewProps) {
               <AddButton status={status} onCreate={onCreate} />
             </div>
             <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pt-0.5 pb-24 md:pb-2">
-              {cards.length === 0 && <li className="px-1 py-2 text-muted">No issues</li>}
+              {cards.length === 0 && !target && <li className="px-1 py-2 text-muted">No issues</li>}
               {cards.map((issue) => (
                 <li
                   key={issue.id}
                   data-issue={issue.id}
-                  className="relative rounded-md border border-line bg-raised p-3 hover:border-muted has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-accent"
+                  data-drop={target?.beforeId === issue.id || undefined}
+                  onPointerDown={onPointerDown}
+                  className={`relative rounded-md border border-line bg-raised p-3 select-none [-webkit-touch-callout:none] before:absolute before:inset-x-0 before:-top-[6px] before:hidden before:h-0.5 before:rounded-full before:bg-accent hover:border-muted has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-accent data-drop:before:block ${
+                    drag?.id === issue.id ? "opacity-40" : ""
+                  }`}
                 >
                   <div className="-mt-2 -mr-2 flex items-center text-xs text-muted tabular-nums">
                     <span className="mr-auto">{issueKey(issue)}</span>
@@ -46,10 +58,24 @@ export function IssueBoard({ issues, onOpen, onCreate }: ViewProps) {
                   <OpenIssue issue={issue} onOpen={onOpen} className="block w-full wrap-anywhere" />
                 </li>
               ))}
+              {target && target.beforeId === null && <li aria-hidden className="h-0.5 rounded-full bg-accent" />}
             </ul>
           </section>
         );
       })}
+      {dragged && (
+        <div
+          ref={ghost}
+          aria-hidden
+          style={{ width: drag.width, transform: drag.start }}
+          className="pointer-events-none fixed top-0 left-0 z-50 rounded-md border border-accent bg-raised p-3 shadow-lg"
+        >
+          <p className="text-xs text-muted tabular-nums">{issueKey(dragged)}</p>
+          <p dir="auto" className="mt-1 line-clamp-3 wrap-anywhere">
+            {dragged.title}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

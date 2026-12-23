@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { apply, createIssue, deleteIssues, editIssues, invert, moveIssue, setStatus, type Command } from "./commands";
 import { STATUSES, type Issue, type Issues, type StatusId } from "./issues";
-import { column } from "./order";
+import { column, stepFrom, type Direction } from "./order";
 
 const NOW = 1_000;
 
@@ -36,6 +36,36 @@ describe("ordering", () => {
     const issues = board(["a", "todo"], ["b", "todo"], ["x", "backlog"]);
     const clash = { ...issues, b: { ...issues.b, orderKey: issues.a.orderKey } };
     expect(ids(run(clash, moveIssue(clash, "x", "todo", { after: "a" }, NOW)), "todo")).toContain("x");
+  });
+});
+
+describe("keyboard moves", () => {
+  const issues = board(["a", "todo"], ["b", "todo"], ["c", "todo"], ["x", "progress"]);
+  const step = (id: string, direction: Direction) => {
+    const target = stepFrom(issues, id, direction)!;
+    return run(issues, moveIssue(issues, id, target.statusId, target.position, NOW));
+  };
+
+  it("go one place up or down, and stop at the ends", () => {
+    expect(ids(step("c", "up"), "todo")).toEqual(["a", "c", "b"]);
+    expect(ids(step("a", "down"), "todo")).toEqual(["b", "a", "c"]);
+    expect(stepFrom(issues, "a", "up")).toBeNull();
+    expect(stepFrom(issues, "c", "down")).toBeNull();
+  });
+
+  it("go sideways at the same height, and into empty columns", () => {
+    expect(ids(step("a", "right"), "progress")).toEqual(["a", "x"]);
+    expect(ids(step("c", "right"), "progress")).toEqual(["x", "c"]);
+    expect(ids(step("b", "left"), "backlog")).toEqual(["b"]);
+    const done = board(["z", "cancelled"]);
+    expect(stepFrom(done, "z", "right")).toBeNull();
+  });
+
+  it("skip over hidden cards as one step", () => {
+    // Only a and c are visible; b is hidden by a filter.
+    const visible = { a: issues.a, c: issues.c };
+    const target = stepFrom(visible, "c", "up")!;
+    expect(ids(run(issues, moveIssue(issues, "c", target.statusId, target.position, NOW)), "todo")).toEqual(["c", "a", "b"]);
   });
 });
 

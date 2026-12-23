@@ -5,6 +5,12 @@ import type { Batch, Repository } from "./repository";
 
 const HISTORY_LIMIT = 100;
 
+export interface Notice {
+  id: number;
+  text: string;
+  undoable: boolean;
+}
+
 export interface BoardState {
   issues: Issues;
   ready: boolean;
@@ -13,13 +19,15 @@ export interface BoardState {
   undoStack: Command[];
   redoStack: Command[];
   /** Last thing that happened, for the status message. */
-  notice: string;
+  notice: Notice | null;
   start(): () => void;
   /** Builds a command from the latest issues and runs it. A null command does nothing. */
   run(build: (issues: Issues) => Command | null): void;
   undo(): void;
   redo(): void;
   retry(): Promise<void>;
+  /** Shows a message that is not about a command. */
+  say(text: string): void;
 }
 
 const byId = (list: Issue[]): Issues => Object.fromEntries(list.map((issue) => [issue.id, issue]));
@@ -30,6 +38,8 @@ export function createBoardStore(repository: Repository, firstRun: () => Issue[]
   let loaded = false;
   let loading: Promise<void> | undefined;
   let writing = false;
+  let noticeId = 0;
+  const notice = (text: string, undoable = false): Notice => ({ id: ++noticeId, text, undoable });
 
   return createStore<BoardState>()((set, get) => {
     /** Shares one load between callers: React runs effects twice in development. */
@@ -105,7 +115,7 @@ export function createBoardStore(repository: Repository, firstRun: () => Issue[]
       saving: "saved",
       undoStack: [],
       redoStack: [],
-      notice: "",
+      notice: null,
 
       start() {
         const stop = repository.subscribe(receive);
@@ -119,7 +129,7 @@ export function createBoardStore(repository: Repository, firstRun: () => Issue[]
         commit(command, {
           undoStack: [...get().undoStack, command].slice(-HISTORY_LIMIT),
           redoStack: [],
-          notice: command.label,
+          notice: notice(command.label, true),
         });
       },
 
@@ -130,7 +140,7 @@ export function createBoardStore(repository: Repository, firstRun: () => Issue[]
         commit(invert(command), {
           undoStack: undoStack.slice(0, -1),
           redoStack: [...redoStack, command],
-          notice: `Undone: ${command.label}`,
+          notice: notice(`Undone: ${command.label}`),
         });
       },
 
@@ -141,10 +151,11 @@ export function createBoardStore(repository: Repository, firstRun: () => Issue[]
         commit(command, {
           undoStack: [...undoStack, command],
           redoStack: redoStack.slice(0, -1),
-          notice: `Redone: ${command.label}`,
+          notice: notice(`Redone: ${command.label}`, true),
         });
       },
 
+      say: (text) => set({ notice: notice(text) }),
       retry: () => (loaded ? flush() : load()),
     };
   });

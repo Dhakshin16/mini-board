@@ -22,24 +22,17 @@ export function HistoryControls() {
   );
 }
 
-/** Always visible when a save fails. Otherwise it only speaks to screen readers. */
+/** Shown while the screen is ahead of the disk. */
 export function SaveStatus() {
   const failed = useBoard((state) => state.saving === "failed");
-  const notice = useBoard((state) => state.notice);
   const retry = useBoard((state) => state.retry);
+  if (!failed) return null;
   return (
-    <>
-      <p role="status" className="sr-only">
-        {notice}
-      </p>
-      {failed && (
-        <div role="alert" className="flex items-center gap-3 border-b border-line px-4 py-2 text-warn">
-          <p>Not saved. Your changes are only in this tab.</p>
-          <button type="button" onClick={() => void retry()} className="h-8 rounded-md border border-line px-3 text-text hover:bg-hover">
-            Retry
-          </button>
-        </div>
-      )}
-    </>
+    <div role="alert" className="flex items-center gap-3 border-b border-line px-4 py-2 text-warn">
+      <p>Not saved. Your changes are only in this tab.</p>
+      <button type="button" onClick={() => void retry()} className="h-8 rounded-md border border-line px-3 text-text hover:bg-hover">
+        Retry
+      </button>
+    </div>
   );
 }

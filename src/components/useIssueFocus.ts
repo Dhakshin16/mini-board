@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
+import type { Direction } from "@/lib/order";
 
 const rows = () => [...document.querySelectorAll<HTMLElement>("[data-issue]")];
 const opener = (row: Element | null | undefined) => row?.querySelector<HTMLElement>("[data-open]");
@@ -9,7 +10,7 @@ export const focusedRow = () => document.activeElement?.closest<HTMLElement>("[d
 export const focusIssue = (id: string) => opener(rows().find((row) => row.dataset.issue === id))?.focus();
 
 /** Moves focus to another issue. Returns false if there was nowhere to go. */
-export function moveFocus(direction: "up" | "down" | "left" | "right"): boolean {
+export function moveFocus(direction: Direction): boolean {
   const row = focusedRow();
   let next: HTMLElement | null | undefined;
   if (!row) next = rows()[0];
@@ -46,7 +47,7 @@ export function useKeepIssueFocus(changed: unknown) {
           index: rows().indexOf(row),
         };
       // Clicking or tabbing elsewhere means the user has left the issue.
-      else if (!target.closest("dialog")) last.current = null;
+      else if (!target.closest("dialog, [data-toast]")) last.current = null;
     };
     document.addEventListener("focusin", remember);
     document.addEventListener("pointerdown", remember);
