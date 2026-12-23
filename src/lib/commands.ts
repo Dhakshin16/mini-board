@@ -67,7 +67,8 @@ function patchIssue(issue: Issue, patch: Patch, now: number): Change | null {
 const live = (issues: Issues, ids: string[]) =>
   [...new Set(ids)].map((id) => issues[id]).filter((issue): issue is Issue => issue !== undefined && issue.deletedAt === null);
 
-const describe = (list: Issue[]) => (list.length === 1 ? issueKey(list[0]) : `${list.length} issues`);
+/** "PRA-4", or "3 issues". */
+export const describe = (list: Issue[]) => (list.length === 1 ? issueKey(list[0]) : `${list.length} issues`);
 
 function command(label: string, changes: (Change | null)[]): Command | null {
   const real = changes.filter((change) => change !== null);

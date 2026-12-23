@@ -110,6 +110,47 @@ export function FilterPicker({ filter, property }: { filter: Filter; property: k
   );
 }
 
+type Property = keyof typeof PROPERTIES;
+type ValueOf<P extends Property> = P extends "status" ? StatusId : Priority;
+
+/** Sets one value on many issues. A value is ticked only when they all share it. */
+export function BulkPicker<P extends Property>({
+  property,
+  values,
+  onPick,
+}: {
+  property: P;
+  values: ValueOf<P>[];
+  onPick: (value: ValueOf<P>) => void;
+}) {
+  const { button, open, close, buttonProps } = useMenuButton();
+  const { name, options, icon } = PROPERTIES[property];
+  const different = new Set<string>(values);
+  return (
+    <span data-picker={property}>
+      <button
+        ref={button}
+        {...buttonProps}
+        aria-label={`${name} of selected issues`}
+        className="h-touch rounded-md px-3 hover:bg-hover md:h-8"
+      >
+        {name}
+      </button>
+      {open && (
+        <Menu
+          label={`${name} of selected issues`}
+          options={options as readonly Option<string>[]}
+          icon={icon}
+          selected={different.size === 1 ? [...different] : []}
+          anchor={button}
+          onClose={close}
+          onPick={(id) => onPick(id as ValueOf<P>)}
+        />
+      )}
+    </span>
+  );
+}
+
 function useMenuButton() {
   const [open, setOpen] = useState(false);
   const wasOpen = useRef(false);

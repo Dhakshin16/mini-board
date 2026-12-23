@@ -14,6 +14,9 @@ export function column(issues: Issues, statusId: StatusId): Issue[] {
     });
 }
 
+/** Every issue in display order, column by column. */
+export const inOrder = (issues: Issues): Issue[] => STATUSES.flatMap((status) => column(issues, status.id));
+
 /**
  * Makes a key for one issue at `position`, so a move writes one record, not the whole column.
  * It reads the full column, so issues hidden by a filter keep their order.

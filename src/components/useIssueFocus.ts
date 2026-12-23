@@ -4,6 +4,8 @@ import { useLayoutEffect, useRef } from "react";
 import type { Direction } from "@/lib/order";
 
 const rows = () => [...document.querySelectorAll<HTMLElement>("[data-issue]")];
+/** Issue ids in the order they appear on screen. */
+export const rowIds = () => rows().map((row) => row.dataset.issue!);
 const opener = (row: Element | null | undefined) => row?.querySelector<HTMLElement>("[data-open]");
 
 export const focusedRow = () => document.activeElement?.closest<HTMLElement>("[data-issue]") ?? null;
@@ -65,7 +67,7 @@ export function useKeepIssueFocus(changed: unknown) {
           index: rows().indexOf(row),
         };
       // Clicking or tabbing elsewhere means the user has left the issue.
-      else if (!target.closest("dialog, [data-toast]")) last.current = null;
+      else if (!target.closest("dialog, [data-toast], [data-bulk]")) last.current = null;
     };
     document.addEventListener("focusin", remember);
     document.addEventListener("pointerdown", remember);

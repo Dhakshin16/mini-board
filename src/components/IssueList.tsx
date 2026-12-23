@@ -3,7 +3,8 @@ import { memo } from "react";
 import { issueKey, STATUSES, type Issue, type Issues, type StatusId } from "@/lib/issues";
 import { column } from "@/lib/order";
 import { StatusIcon } from "./IssueIcons";
-import { IssuePriority, IssueStatus, OpenIssue } from "./IssueParts";
+import { IssuePriority, IssueStatus, OpenIssue, SelectBox } from "./IssueParts";
+import { useSelected } from "./useSelection";
 
 export interface ViewProps {
   issues: Issues;
@@ -40,11 +41,14 @@ export function IssueList({ issues, onOpen, onCreate }: ViewProps) {
 }
 
 const Row = memo(function Row({ issue, onOpen }: { issue: Issue; onOpen: ViewProps["onOpen"] }) {
+  const selected = useSelected(issue.id);
   return (
     <li
       data-issue={issue.id}
-      className="relative flex h-touch items-center gap-1 border-b border-line pr-4 pl-2 hover:bg-hover has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:-outline-offset-2 has-[[data-open]:focus-visible]:outline-accent md:h-row"
+      data-selected={selected || undefined}
+      className="group relative flex h-touch items-center gap-1 border-b border-line pr-4 pl-2 hover:bg-hover data-selected:bg-accent/12 has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:-outline-offset-2 has-[[data-open]:focus-visible]:outline-accent md:h-row"
     >
+      <SelectBox issue={issue} />
       <IssuePriority issue={issue} />
       <span className="hidden w-14 shrink-0 text-muted tabular-nums md:block">{issueKey(issue)}</span>
       <IssueStatus issue={issue} />

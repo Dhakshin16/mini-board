@@ -32,7 +32,7 @@ export function Toast({ visibleIssues }: { visibleIssues: Issues }) {
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
-      className={`fixed bottom-24 left-4 z-40 flex max-w-[calc(100vw-32px)] items-center gap-3 md:bottom-6 md:left-1/2 md:-translate-x-1/2 ${
+      className={`fixed bottom-24 left-4 z-40 flex max-w-[calc(100vw-32px)] items-center gap-3 md:bottom-6 md:left-1/2 md:-translate-x-1/2 md:[body:has([data-bulk])_&]:bottom-18 ${
         visible ? "rounded-lg border border-line bg-raised py-1 pr-1 pl-4 shadow-lg" : ""
       }`}
     >

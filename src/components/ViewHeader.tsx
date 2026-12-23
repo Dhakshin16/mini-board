@@ -26,7 +26,7 @@ export function ViewHeader({ view, filter, shown, onCreate }: { view: View; filt
             type="button"
             aria-keyshortcuts="c"
             onClick={() => onCreate()}
-            className="flex items-center justify-center gap-1.5 bg-accent font-medium text-on-accent hover:opacity-90 max-md:fixed max-md:right-4 max-md:bottom-6 max-md:z-30 max-md:size-14 max-md:rounded-full max-md:shadow-lg md:h-8 md:rounded-md md:px-3"
+            className="flex items-center justify-center gap-1.5 bg-accent font-medium text-on-accent hover:opacity-90 max-md:fixed max-md:right-4 max-md:bottom-6 max-md:z-30 max-md:size-14 max-md:rounded-full max-md:shadow-lg max-md:[body:has([data-bulk])_&]:hidden md:h-8 md:rounded-md md:px-3"
           >
             <Plus aria-hidden size={16} />
             <span className="max-md:sr-only">New issue</span>

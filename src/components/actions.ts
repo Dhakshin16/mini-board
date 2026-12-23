@@ -1,17 +1,19 @@
-import { deleteIssues, editIssues, moveIssue } from "@/lib/commands";
+import { deleteIssues, describe, editIssues, moveIssue, type IssueEdit } from "@/lib/commands";
 import { NO_FILTER } from "@/lib/filter";
-import { issueKey, PRIORITIES, STATUSES, type Issues } from "@/lib/issues";
+import { PRIORITIES, STATUSES, type Issue, type Issues } from "@/lib/issues";
 import { stepFrom, type Direction } from "@/lib/order";
 import { boardStore } from "./useBoard";
 import { setFilter } from "./useFilter";
-import { focusedRow, moveFocus } from "./useIssueFocus";
+import { focusedRow, moveFocus, rowIds } from "./useIssueFocus";
+import { selection } from "./useSelection";
 
-export const GROUPS = ["This issue", "Issues", "Move around", "View"] as const;
+/** Headings on the help sheet, in order. */
+export const GROUPS = ["This issue", "Select", "Issues", "Move around", "View"] as const;
 
 export interface Action {
   id: string;
   title: string;
-  group: (typeof GROUPS)[number];
+  group: (typeof GROUPS)[number] | "Selected issues";
   keys?: string[];
   /** Returns false when there was nothing to do, so the browser keeps the key. */
   run: (key?: string) => boolean | void;
@@ -32,14 +34,28 @@ interface Handlers {
 
 /** The one list of shortcuts. The key handler, command menu and help sheet all read it. */
 export function buildActions({ visible, create, toggleView, openMenu, openHelp }: Handlers): Action[] {
+  // Opens the menu for the selected issues, or for the focused one when nothing is selected.
   const pick = (name: string) => {
-    const button = focusedRow()?.querySelector<HTMLElement>(`[data-picker=${name}] > button`);
+    const place = document.querySelector("[data-bulk]") ?? focusedRow();
+    const button = place?.querySelector<HTMLElement>(`[data-picker=${name}] > button`);
     button?.click();
     return Boolean(button);
   };
   // Without a focused issue, arrow keys keep scrolling the page.
   const go = (direction: Direction) => (key?: string) =>
     key?.startsWith("arrow") && !focusedRow() ? false : moveFocus(direction);
+  const toggle = () => {
+    const id = focusedRow()?.dataset.issue;
+    if (!id) return false;
+    selection.getState().toggle(id);
+  };
+  const extend = (direction: Direction) => () => {
+    const from = focusedRow()?.dataset.issue;
+    if (!from) return false;
+    const { ids, selectTo } = selection.getState();
+    if (!ids.has(from)) selectTo(from, rowIds());
+    if (moveFocus(direction)) selectTo(focusedRow()!.dataset.issue!, rowIds());
+  };
   const move = (direction: Direction) => () => {
     const id = focusedRow()?.dataset.issue;
     if (!id) return false;
@@ -55,6 +71,11 @@ export function buildActions({ visible, create, toggleView, openMenu, openHelp }
     { id: "move-down", title: "Move down", group: "This issue", keys: ["mod+shift+arrowdown"], keyOnly: true, run: move("down") },
     { id: "move-left", title: "Move to previous status", group: "This issue", keys: ["mod+shift+arrowleft"], keyOnly: true, run: move("left") },
     { id: "move-right", title: "Move to next status", group: "This issue", keys: ["mod+shift+arrowright"], keyOnly: true, run: move("right") },
+    { id: "select", title: "Select or deselect", group: "Select", keys: ["x"], keyOnly: true, run: toggle },
+    { id: "extend-down", title: "Extend selection down", group: "Select", keys: ["shift+j", "shift+arrowdown"], keyOnly: true, run: extend("down") },
+    { id: "extend-up", title: "Extend selection up", group: "Select", keys: ["shift+k", "shift+arrowup"], keyOnly: true, run: extend("up") },
+    { id: "select-all", title: "Select all issues shown", group: "Select", keys: ["mod+a"], run: () => selection.getState().selectAll(rowIds()) },
+    { id: "deselect", title: "Clear selection", group: "Select", keys: ["escape"], keyOnly: true, run: () => selection.getState().clear() },
     { id: "create", title: "New issue", group: "Issues", keys: ["c"], run: create },
     { id: "undo", title: "Undo", group: "Issues", keys: ["mod+z"], run: () => boardStore.getState().undo() },
     { id: "redo", title: "Redo", group: "Issues", keys: ["mod+shift+z"], run: () => boardStore.getState().redo() },
@@ -70,21 +91,22 @@ export function buildActions({ visible, create, toggleView, openMenu, openHelp }
   ];
 }
 
-/** Commands for the issue that was focused when the menu opened. */
-export function issueActions(issues: Issues, id: string | undefined, open: (id: string) => void): Action[] {
-  const issue = id ? issues[id] : undefined;
-  if (!issue || issue.deletedAt !== null) return [];
-  const name = issueKey(issue);
-  const edit = (change: Parameters<typeof editIssues>[2]) => () =>
-    boardStore.getState().run((all) => editIssues(all, [issue.id], change, Date.now()));
+/** Commands for the selected issues, or for the one that was focused when the menu opened. */
+export function issueActions(issues: Issue[], open: (id: string) => void): Action[] {
+  if (issues.length === 0) return [];
+  const name = describe(issues);
+  const group = issues.length === 1 ? "This issue" : "Selected issues";
+  const ids = issues.map((issue) => issue.id);
+  const { run } = boardStore.getState();
+  const edit = (change: IssueEdit) => () => run((all) => editIssues(all, ids, change, Date.now()));
   return [
-    { id: "edit", title: `Open ${name}`, group: "This issue", run: () => open(issue.id) },
-    ...STATUSES.filter((status) => status.id !== issue.statusId).map(
-      (status): Action => ({ id: `to-${status.id}`, title: `Move ${name} to ${status.name}`, group: "This issue", run: edit({ statusId: status.id }) }),
+    ...(issues.length === 1 ? [{ id: "edit", title: `Open ${name}`, group, run: () => open(ids[0]) } as const] : []),
+    ...STATUSES.filter((status) => issues.some((issue) => issue.statusId !== status.id)).map(
+      (status): Action => ({ id: `to-${status.id}`, title: `Move ${name} to ${status.name}`, group, run: edit({ statusId: status.id }) }),
     ),
-    ...PRIORITIES.filter((priority) => priority.id !== issue.priority).map(
-      (priority): Action => ({ id: `set-${priority.id}`, title: `Set ${name} priority to ${priority.name}`, group: "This issue", run: edit({ priority: priority.id }) }),
+    ...PRIORITIES.filter((priority) => issues.some((issue) => issue.priority !== priority.id)).map(
+      (priority): Action => ({ id: `set-${priority.id}`, title: `Set ${name} priority to ${priority.name}`, group, run: edit({ priority: priority.id }) }),
     ),
-    { id: "delete", title: `Delete ${name}`, group: "This issue", run: () => boardStore.getState().run((all) => deleteIssues(all, [issue.id], Date.now())) },
+    { id: "delete", title: `Delete ${name}`, group, run: () => run((all) => deleteIssues(all, ids, Date.now())) },
   ];
 }

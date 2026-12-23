@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { applyFilter, filterToSearch, isFiltered } from "@/lib/filter";
 import { viewHref, type Issue, type StatusId, type View } from "@/lib/issues";
+import { inOrder } from "@/lib/order";
 import { shortcutOf } from "@/lib/shortcuts";
 import { buildActions, issueActions } from "./actions";
+import { BulkBar } from "./BulkBar";
 import { CommandMenu } from "./CommandMenu";
 import { FilterBar, NoMatches } from "./FilterBar";
 import { HelpSheet } from "./HelpSheet";
@@ -17,6 +19,7 @@ import { Toast } from "./Toast";
 import { boardStore, useBoard } from "./useBoard";
 import { useFilter } from "./useFilter";
 import { focusedRow, focusIssue, useCarryFocus, useKeepIssueFocus } from "./useIssueFocus";
+import { selection, useSelection } from "./useSelection";
 import { ViewHeader } from "./ViewHeader";
 
 type Overlay =
@@ -31,6 +34,12 @@ export function Workspace({ view }: { view: View }) {
   const issues = useBoard((state) => state.issues);
   const filter = useFilter();
   const visible = useMemo(() => applyFilter(issues, filter), [issues, filter]);
+  const selectedIds = useSelection((state) => state.ids);
+  // In display order, so issues that move together keep their order.
+  const selected = useMemo(
+    () => (selectedIds.size === 0 ? [] : inOrder(visible).filter((issue) => selectedIds.has(issue.id))),
+    [visible, selectedIds],
+  );
   const [overlay, setOverlay] = useState<Overlay | null>(null);
 
   const create = (statusId?: StatusId) => setOverlay({ kind: "new", statusId });
@@ -60,6 +69,10 @@ export function Workspace({ view }: { view: View }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [atRisk]);
 
+  useEffect(() => {
+    if (ready) selection.getState().keepOnly((id) => id in visible);
+  }, [ready, visible]);
+
   useKeepIssueFocus(visible);
   useCarryFocus();
 
@@ -68,7 +81,7 @@ export function Workspace({ view }: { view: View }) {
       // An open dialog or menu handles its own keys.
       if (event.isComposing || event.altKey || document.querySelector("dialog[open], :popover-open")) return;
       const target = event.target as HTMLElement;
-      const typing = target.isContentEditable || target.matches("input, textarea, select");
+      const typing = target.isContentEditable || target.matches("input:not([type=checkbox]), textarea, select");
       const shortcut = shortcutOf(event);
       const action = actions.find((item) => item.keys?.includes(shortcut) && (!typing || item.whileTyping));
       if (action && action.run(shortcut) !== false) event.preventDefault();
@@ -77,6 +90,8 @@ export function Workspace({ view }: { view: View }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
+  const focused = overlay?.kind === "menu" && overlay.issueId ? visible[overlay.issueId] : undefined;
+  const targets = selected.length > 0 ? selected : focused ? [focused] : [];
   const editing = overlay?.kind === "edit" ? overlay.issue : undefined;
   const props = { issues: visible, onCreate: create, onOpen: open };
   const close = () => setOverlay(null);
@@ -97,6 +112,7 @@ export function Workspace({ view }: { view: View }) {
           <IssueBoard {...props} />
         )}
       </div>
+      <BulkBar issues={selected} />
       <Toast visibleIssues={visible} />
       {ready && (overlay?.kind === "new" || editing) && (
         <IssueForm
@@ -111,7 +127,7 @@ export function Workspace({ view }: { view: View }) {
       )}
       {overlay?.kind === "menu" && (
         <CommandMenu
-          actions={[...issueActions(issues, overlay.issueId, open), ...actions]}
+          actions={[...issueActions(targets, open), ...actions]}
           issues={issues}
           onOpen={open}
           onClose={close}

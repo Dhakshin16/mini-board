@@ -3,8 +3,9 @@ import { issueKey, STATUSES, type Issue } from "@/lib/issues";
 import { column } from "@/lib/order";
 import { StatusIcon } from "./IssueIcons";
 import { AddButton, type ViewProps } from "./IssueList";
-import { IssuePriority, IssueStatus, OpenIssue } from "./IssueParts";
+import { IssuePriority, IssueStatus, OpenIssue, SelectBox } from "./IssueParts";
 import { useCardDrag } from "./useCardDrag";
+import { useSelected } from "./useSelection";
 
 export function IssueBoard({ issues, onOpen, onCreate }: ViewProps) {
   const { drag, board, ghost, onPointerDown } = useCardDrag();
@@ -84,17 +85,20 @@ interface CardProps {
 
 /** Memoised, so a drag redraws only the cards it touches and stays smooth with 1,000 issues. */
 const Card = memo(function Card({ issue, dropAbove, dragging, onOpen, onPointerDown }: CardProps) {
+  const selected = useSelected(issue.id);
   return (
     <li
       data-issue={issue.id}
+      data-selected={selected || undefined}
       data-drop={dropAbove || undefined}
       onPointerDown={onPointerDown}
-      className={`relative rounded-md border border-line bg-raised p-3 select-none [-webkit-touch-callout:none] before:absolute before:inset-x-0 before:-top-[6px] before:hidden before:h-0.5 before:rounded-full before:bg-accent hover:border-muted has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-accent data-drop:before:block ${
+      className={`group relative rounded-md border border-line bg-raised p-3 select-none [-webkit-touch-callout:none] before:absolute before:inset-x-0 before:-top-[6px] before:hidden before:h-0.5 before:rounded-full before:bg-accent hover:border-muted data-selected:border-accent data-selected:bg-[color-mix(in_srgb,var(--accent)_12%,var(--raised))] has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-accent data-drop:before:block ${
         dragging ? "opacity-40" : ""
       }`}
     >
       <div className="-mt-2 -mr-2 flex items-center text-xs text-muted tabular-nums">
         <span className="mr-auto">{issueKey(issue)}</span>
+        <SelectBox issue={issue} />
         <IssuePriority issue={issue} />
         <IssueStatus issue={issue} />
       </div>

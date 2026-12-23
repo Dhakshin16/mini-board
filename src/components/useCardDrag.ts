@@ -69,7 +69,7 @@ export function useCardDrag() {
 
   const onPointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     const card = event.currentTarget;
-    if (event.button !== 0 || !event.isPrimary || (event.target as Element).closest("[data-picker]")) return;
+    if (event.button !== 0 || !event.isPrimary || (event.target as Element).closest("[data-picker], label")) return;
     cancel.current?.();
 
     const id = card.dataset.issue!;
