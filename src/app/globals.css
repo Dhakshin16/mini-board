@@ -8,6 +8,8 @@
   --raised: #ffffff;
   --hover: #ecece7;
   --line: #deded7;
+  /* Text box borders need 3:1 contrast. Dividers do not. */
+  --field: #878b82;
   --text: #20221f;
   --muted: #63675f;
   --accent: #0f6b5c;
@@ -23,6 +25,7 @@
     --raised: #212421;
     --hover: #282c28;
     --line: #313531;
+    --field: #737970;
     --text: #e9ebe6;
     --muted: #a0a69c;
     --accent: #5cc4ae;
@@ -37,6 +40,7 @@
   --color-raised: var(--raised);
   --color-hover: var(--hover);
   --color-line: var(--line);
+  --color-field: var(--field);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);

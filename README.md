@@ -1,24 +1,27 @@
 # Mini Board
 
-A one-day practice build for Clone Hackathon 2027: a small issue tracker with list and board views. It is a study exercise, not affiliated with Linear, and contains none of its code or assets.
+A small issue tracker with list and board views, built as practice for Clone Hackathon 2027. It is a study exercise, not affiliated with Linear, and contains none of its code or assets.
+
+Data stays in your browser. There is no account and no server database.
 
 ## Run
 
 ```bash
 npm install
-npm run dev   # http://localhost:3100
+npm run dev     # http://localhost:3100
 npm test
+npm run build
 ```
 
-## Progress
+## What works
 
-- [x] Block 2: tokens, sidebar, header, list and board layout (placeholder data)
-- [x] Block 3: data model, undo and redo, saving to IndexedDB, syncing between tabs
-- [x] Block 4: create, edit and delete issues, status and priority menus, saved drafts, keyboard use
-- [x] Block 5: drag cards by mouse or touch, move them by keyboard, Undo message
-- [x] Block 6: Ctrl+K command menu, search, filters in the URL, shortcuts sheet
-- [x] Block 7: small phones, damaged or blocked storage, crash page, offline view switching, 1,000 issues
-- [ ] Block 8: comparison and video
+- Create, edit and delete issues. Unfinished text is kept as a draft.
+- Drag cards by mouse or touch, or make the same moves by keyboard.
+- Undo and redo for every change, including deletes.
+- Search and filters that live in the URL, so refresh, Back and shared links work.
+- A command menu (Ctrl+K) and a sheet of all shortcuts (?).
+- Changes appear in other open tabs.
+- Light and dark mode, and screens down to 320px wide.
 
 ## Keyboard
 
@@ -37,6 +40,30 @@ npm test
 | Escape | Cancel a drag, or close the open menu or form |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
 
+## How it is built
+
+Next.js, React, TypeScript, Tailwind, Zustand and Zod.
+
+| Idea | Where | Why |
+|---|---|---|
+| Every change is a command that can be reversed | `src/lib/commands.ts` | Undo works the same way for every action |
+| Order is a text key between two neighbours | `src/lib/order.ts` | A move saves one issue, not the whole column |
+| Storage sits behind one interface | `src/lib/repository.ts` | A server could replace the browser database without changing the screens |
+| One list of actions | `src/components/actions.ts` | Keys, command menu and help sheet cannot disagree |
+
+## Checks
+
+- 35 unit tests cover commands, ordering, undo, saving, filters, drafts and shortcuts.
+- An axe scan found no WCAG 2.2 A or AA violations on the list, board, forms, menus and dialogs, in the combinations tested: light and dark, desktop and 390px. Automated scans catch only part of the problems. It has not been tested with a screen reader.
+- Tried by hand in Chromium: saving fails, storage is damaged, an issue is deleted in another tab during a drag or an edit, the page crashes, 1,000 issues.
+
+## Known limits
+
+- One team, one user. No assignees, labels, comments or selecting several issues.
+- An open page keeps working without a connection, but a refresh needs one.
+- Touch and phone layouts were tested in a simulated phone, not on a real one.
+- With 1,000 issues there is a pause of about 0.1 seconds when a card is dropped.
+
 ## AI disclosure
 
-Claude Code wrote the code for blocks 2 to 7, including the tests.
+Claude Code wrote the code, the tests and this README. It also ran the checks listed above.

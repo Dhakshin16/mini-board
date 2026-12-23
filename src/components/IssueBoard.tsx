@@ -98,7 +98,7 @@ const Card = memo(function Card({ issue, dropAbove, dragging, onOpen, onPointerD
         <IssuePriority issue={issue} />
         <IssueStatus issue={issue} />
       </div>
-      <OpenIssue issue={issue} onOpen={onOpen} className="block w-full wrap-anywhere" />
+      <OpenIssue issue={issue} onOpen={onOpen} className="block min-h-6 w-full wrap-anywhere" />
     </li>
   );
 });

@@ -16,7 +16,7 @@ import { Skeleton } from "./Skeleton";
 import { Toast } from "./Toast";
 import { boardStore, useBoard } from "./useBoard";
 import { useFilter } from "./useFilter";
-import { focusedRow, focusIssue, useKeepIssueFocus } from "./useIssueFocus";
+import { focusedRow, focusIssue, useCarryFocus, useKeepIssueFocus } from "./useIssueFocus";
 import { ViewHeader } from "./ViewHeader";
 
 type Overlay =
@@ -61,6 +61,7 @@ export function Workspace({ view }: { view: View }) {
   }, [atRisk]);
 
   useKeepIssueFocus(visible);
+  useCarryFocus();
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

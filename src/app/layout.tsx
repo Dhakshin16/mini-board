@@ -5,7 +5,7 @@ import "./globals.css";
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Mini Board",
+  title: { default: "Mini Board", template: "%s · Mini Board" },
   description: "A practice build for Clone Hackathon. Not affiliated with Linear.",
 };
 

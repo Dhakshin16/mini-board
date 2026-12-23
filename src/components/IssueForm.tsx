@@ -17,7 +17,7 @@ interface Props {
   onClose: (createdId?: string) => void;
 }
 
-const field = "w-full rounded-md border border-line bg-panel px-3 py-2 text-base placeholder:text-muted max-md:text-input";
+const field = "w-full rounded-md border border-field bg-panel px-3 py-2 text-base placeholder:text-muted max-md:text-input";
 
 /** Closing never loses work: unsaved changes are kept as a draft and come back next time. */
 export function IssueForm({ issue, statusId, onClose }: Props) {

@@ -29,6 +29,24 @@ export function moveFocus(direction: Direction): boolean {
   return Boolean(next);
 }
 
+/** What had focus when the last view closed: an issue, or a link in one of the menus. */
+let carried: { issueId?: string; nav?: string } | null = null;
+
+/** Switching between list and board rebuilds the page, which would drop focus. This puts it back. */
+export function useCarryFocus() {
+  useLayoutEffect(() => {
+    if (carried?.issueId) focusIssue(carried.issueId);
+    else if (carried?.nav) document.querySelector<HTMLElement>(`nav[aria-label="${carried.nav}"] [aria-current=page]`)?.focus();
+    carried = null;
+    // Runs just before the old view is removed, while it still has focus.
+    return () => {
+      const issueId = focusedRow()?.dataset.issue;
+      const nav = document.activeElement?.closest("nav")?.ariaLabel ?? undefined;
+      carried = { issueId, nav };
+    };
+  }, []);
+}
+
 /**
  * Keeps keyboard focus on an issue when it moves to another group, which rebuilds its row.
  * If the issue is gone, focus goes to the one that took its place.

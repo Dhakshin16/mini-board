@@ -1,5 +1,6 @@
-import { Suspense } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { Skeleton } from "@/components/Skeleton";
 import { SidebarNav } from "@/components/SidebarNav";
 import { Workspace } from "@/components/Workspace";
@@ -8,7 +9,17 @@ import { isView, TEAM, VIEWS } from "@/lib/issues";
 /** Built ahead of time, so the browser can fetch both views early and switch between them offline. */
 export const generateStaticParams = () => VIEWS.map((view) => ({ key: TEAM.key, view }));
 
-export default async function TeamPage({ params }: { params: Promise<{ key: string; view: string }> }) {
+interface Props {
+  params: Promise<{ key: string; view: string }>;
+}
+
+/** Screen readers announce the title after a view change, so each view has its own. */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { view } = await params;
+  return isView(view) ? { title: view === "list" ? "Issue list" : "Issue board" } : {};
+}
+
+export default async function TeamPage({ params }: Props) {
   const { key, view } = await params;
   if (key !== TEAM.key || !isView(view)) notFound();
 
