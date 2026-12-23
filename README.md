@@ -54,8 +54,8 @@ Next.js, React, TypeScript, Tailwind, Zustand and Zod.
 ## Checks
 
 - 35 unit tests cover commands, ordering, undo, saving, filters, drafts and shortcuts.
-- An axe scan found no WCAG 2.2 A or AA violations on the list, board, forms, menus and dialogs, in the combinations tested: light and dark, desktop and 390px. Automated scans catch only part of the problems. It has not been tested with a screen reader.
-- Tried by hand in Chromium: saving fails, storage is damaged, an issue is deleted in another tab during a drag or an edit, the page crashes, 1,000 issues.
+- An axe scan found no WCAG 2.2 A or AA violations after fixes. It covered the board with its forms, menus and dialogs (light and dark on desktop, dark at 390px) and the list (light, desktop). Automated scans catch only part of the problems. It has not been tested with a screen reader.
+- Tested in Chromium: saving fails, storage is damaged, an issue is deleted in another tab during a drag or an edit, the page crashes, 1,000 issues.
 
 ## Known limits
 
