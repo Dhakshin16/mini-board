@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import { filterToSearch, isFiltered, type Filter } from "@/lib/filter";
 import { VIEWS, viewHref, type View } from "@/lib/issues";
 import { HistoryControls, SaveStatus } from "./HistoryControls";
 import { MobileNav } from "./MobileNav";
@@ -7,7 +8,7 @@ import { useBoard } from "./useBoard";
 
 const LABELS: Record<View, string> = { list: "List", board: "Board" };
 
-export function ViewHeader({ view, onCreate }: { view: View; onCreate: () => void }) {
+export function ViewHeader({ view, filter, shown, onCreate }: { view: View; filter: Filter; shown: number; onCreate: () => void }) {
   const count = useBoard((state) => Object.values(state.issues).filter((issue) => issue.deletedAt === null).length);
   return (
     <>
@@ -15,7 +16,7 @@ export function ViewHeader({ view, onCreate }: { view: View; onCreate: () => voi
         <MobileNav />
         <h1 className="text-base font-semibold">All issues</h1>
         <span className="text-muted tabular-nums">
-          {count}
+          {isFiltered(filter) ? `${shown} of ${count}` : count}
           <span className="sr-only"> issues</span>
         </span>
         <div className="ml-auto flex items-center gap-2">
@@ -35,7 +36,7 @@ export function ViewHeader({ view, onCreate }: { view: View; onCreate: () => voi
           {VIEWS.map((option) => (
             <Link
               key={option}
-              href={viewHref(option)}
+              href={viewHref(option) + filterToSearch(filter)}
               aria-current={option === view ? "page" : undefined}
               className="flex h-10 items-center rounded-sm px-3 text-muted hover:text-text aria-[current=page]:bg-hover aria-[current=page]:text-text md:h-7"
             >

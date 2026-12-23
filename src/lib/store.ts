@@ -9,6 +9,8 @@ export interface Notice {
   id: number;
   text: string;
   undoable: boolean;
+  /** The issues it is about. */
+  ids: string[];
 }
 
 export interface BoardState {
@@ -28,6 +30,8 @@ export interface BoardState {
   retry(): Promise<void>;
   /** Shows a message that is not about a command. */
   say(text: string): void;
+  /** Removes the current message, so it does not come back when the view changes. */
+  dismiss(): void;
 }
 
 const byId = (list: Issue[]): Issues => Object.fromEntries(list.map((issue) => [issue.id, issue]));
@@ -39,7 +43,12 @@ export function createBoardStore(repository: Repository, firstRun: () => Issue[]
   let loading: Promise<void> | undefined;
   let writing = false;
   let noticeId = 0;
-  const notice = (text: string, undoable = false): Notice => ({ id: ++noticeId, text, undoable });
+  const notice = (text: string, about?: Command, undoable = false): Notice => ({
+    id: ++noticeId,
+    text,
+    undoable,
+    ids: about ? changedIds(about) : [],
+  });
 
   return createStore<BoardState>()((set, get) => {
     /** Shares one load between callers: React runs effects twice in development. */
@@ -129,7 +138,7 @@ export function createBoardStore(repository: Repository, firstRun: () => Issue[]
         commit(command, {
           undoStack: [...get().undoStack, command].slice(-HISTORY_LIMIT),
           redoStack: [],
-          notice: notice(command.label, true),
+          notice: notice(command.label, command, true),
         });
       },
 
@@ -140,7 +149,7 @@ export function createBoardStore(repository: Repository, firstRun: () => Issue[]
         commit(invert(command), {
           undoStack: undoStack.slice(0, -1),
           redoStack: [...redoStack, command],
-          notice: notice(`Undone: ${command.label}`),
+          notice: notice(`Undone: ${command.label}`, command),
         });
       },
 
@@ -151,11 +160,12 @@ export function createBoardStore(repository: Repository, firstRun: () => Issue[]
         commit(command, {
           undoStack: [...undoStack, command],
           redoStack: redoStack.slice(0, -1),
-          notice: notice(`Redone: ${command.label}`, true),
+          notice: notice(`Redone: ${command.label}`, command, true),
         });
       },
 
       say: (text) => set({ notice: notice(text) }),
+      dismiss: () => set({ notice: null }),
       retry: () => (loaded ? flush() : load()),
     };
   });

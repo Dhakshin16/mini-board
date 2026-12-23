@@ -16,7 +16,7 @@ npm test
 - [x] Block 3: data model, undo and redo, saving to IndexedDB, syncing between tabs
 - [x] Block 4: create, edit and delete issues, status and priority menus, saved drafts, keyboard use
 - [x] Block 5: drag cards by mouse or touch, move them by keyboard, Undo message
-- [ ] Block 6: command menu, shortcuts, filters
+- [x] Block 6: Ctrl+K command menu, search, filters in the URL, shortcuts sheet
 - [ ] Block 7: mobile and edge states
 - [ ] Block 8: comparison and video
 
@@ -25,6 +25,10 @@ npm test
 | Key | Action |
 |---|---|
 | C | New issue |
+| Ctrl+K | Command menu |
+| / | Search |
+| V | Switch between list and board |
+| ? | Show all shortcuts |
 | J / K or arrows | Move between issues |
 | Enter | Open the issue |
 | S / P | Change status / priority |
@@ -35,4 +39,4 @@ npm test
 
 ## AI disclosure
 
-Claude Code wrote the code for blocks 2 to 5, including the tests.
+Claude Code wrote the code for blocks 2 to 6, including the tests.

@@ -1,0 +1,90 @@
+import { deleteIssues, editIssues, moveIssue } from "@/lib/commands";
+import { NO_FILTER } from "@/lib/filter";
+import { issueKey, PRIORITIES, STATUSES, type Issues } from "@/lib/issues";
+import { stepFrom, type Direction } from "@/lib/order";
+import { boardStore } from "./useBoard";
+import { setFilter } from "./useFilter";
+import { focusedRow, moveFocus } from "./useIssueFocus";
+
+export const GROUPS = ["This issue", "Issues", "Move around", "View"] as const;
+
+export interface Action {
+  id: string;
+  title: string;
+  group: (typeof GROUPS)[number];
+  keys?: string[];
+  /** Returns false when there was nothing to do, so the browser keeps the key. */
+  run: (key?: string) => boolean | void;
+  /** Left out of the command menu, because it only makes sense as a key. */
+  keyOnly?: boolean;
+  /** Also works while the cursor is in a text box. */
+  whileTyping?: boolean;
+}
+
+interface Handlers {
+  /** The issues on screen. Read when an action runs, so it is never out of date. */
+  visible: () => Issues;
+  create: () => void;
+  toggleView: () => void;
+  openMenu: () => void;
+  openHelp: () => void;
+}
+
+/** The one list of shortcuts. The key handler, command menu and help sheet all read it. */
+export function buildActions({ visible, create, toggleView, openMenu, openHelp }: Handlers): Action[] {
+  const pick = (name: string) => {
+    const button = focusedRow()?.querySelector<HTMLElement>(`[data-picker=${name}] > button`);
+    button?.click();
+    return Boolean(button);
+  };
+  // Without a focused issue, arrow keys keep scrolling the page.
+  const go = (direction: Direction) => (key?: string) =>
+    key?.startsWith("arrow") && !focusedRow() ? false : moveFocus(direction);
+  const move = (direction: Direction) => () => {
+    const id = focusedRow()?.dataset.issue;
+    if (!id) return false;
+    const step = stepFrom(visible(), id, direction);
+    if (step) boardStore.getState().run((all) => moveIssue(all, id, step.statusId, step.position, Date.now()));
+  };
+
+  return [
+    { id: "open", title: "Open issue", group: "This issue", keys: ["enter"], keyOnly: true, run: () => false },
+    { id: "status", title: "Change status", group: "This issue", keys: ["s"], keyOnly: true, run: () => pick("status") },
+    { id: "priority", title: "Change priority", group: "This issue", keys: ["p"], keyOnly: true, run: () => pick("priority") },
+    { id: "move-up", title: "Move up", group: "This issue", keys: ["mod+shift+arrowup"], keyOnly: true, run: move("up") },
+    { id: "move-down", title: "Move down", group: "This issue", keys: ["mod+shift+arrowdown"], keyOnly: true, run: move("down") },
+    { id: "move-left", title: "Move to previous status", group: "This issue", keys: ["mod+shift+arrowleft"], keyOnly: true, run: move("left") },
+    { id: "move-right", title: "Move to next status", group: "This issue", keys: ["mod+shift+arrowright"], keyOnly: true, run: move("right") },
+    { id: "create", title: "New issue", group: "Issues", keys: ["c"], run: create },
+    { id: "undo", title: "Undo", group: "Issues", keys: ["mod+z"], run: () => boardStore.getState().undo() },
+    { id: "redo", title: "Redo", group: "Issues", keys: ["mod+shift+z"], run: () => boardStore.getState().redo() },
+    { id: "next", title: "Next issue", group: "Move around", keys: ["j", "arrowdown"], keyOnly: true, run: go("down") },
+    { id: "previous", title: "Previous issue", group: "Move around", keys: ["k", "arrowup"], keyOnly: true, run: go("up") },
+    { id: "left", title: "Column to the left", group: "Move around", keys: ["arrowleft"], keyOnly: true, run: go("left") },
+    { id: "right", title: "Column to the right", group: "Move around", keys: ["arrowright"], keyOnly: true, run: go("right") },
+    { id: "menu", title: "Command menu", group: "View", keys: ["mod+k"], keyOnly: true, whileTyping: true, run: openMenu },
+    { id: "search", title: "Search issues", group: "View", keys: ["/"], run: () => document.querySelector<HTMLElement>("[type=search]")?.focus() },
+    { id: "clear", title: "Clear search and filters", group: "View", run: () => setFilter(NO_FILTER) },
+    { id: "view", title: "Switch between list and board", group: "View", keys: ["v"], run: toggleView },
+    { id: "help", title: "Keyboard shortcuts", group: "View", keys: ["?"], run: openHelp },
+  ];
+}
+
+/** Commands for the issue that was focused when the menu opened. */
+export function issueActions(issues: Issues, id: string | undefined, open: (id: string) => void): Action[] {
+  const issue = id ? issues[id] : undefined;
+  if (!issue) return [];
+  const name = issueKey(issue);
+  const edit = (change: Parameters<typeof editIssues>[2]) => () =>
+    boardStore.getState().run((all) => editIssues(all, [issue.id], change, Date.now()));
+  return [
+    { id: "edit", title: `Open ${name}`, group: "This issue", run: () => open(issue.id) },
+    ...STATUSES.filter((status) => status.id !== issue.statusId).map(
+      (status): Action => ({ id: `to-${status.id}`, title: `Move ${name} to ${status.name}`, group: "This issue", run: edit({ statusId: status.id }) }),
+    ),
+    ...PRIORITIES.filter((priority) => priority.id !== issue.priority).map(
+      (priority): Action => ({ id: `set-${priority.id}`, title: `Set ${name} priority to ${priority.name}`, group: "This issue", run: edit({ priority: priority.id }) }),
+    ),
+    { id: "delete", title: `Delete ${name}`, group: "This issue", run: () => boardStore.getState().run((all) => deleteIssues(all, [issue.id], Date.now())) },
+  ];
+}

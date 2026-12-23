@@ -1,9 +1,11 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import type { Filter } from "@/lib/filter";
 import { PRIORITIES, STATUSES, type Priority, type StatusId } from "@/lib/issues";
 import { PriorityIcon, StatusIcon } from "./IssueIcons";
+import { setFilter } from "./useFilter";
 
 interface PickerProps<T extends string> {
   /** What is being changed, for example "Status of PRA-4". */
@@ -27,53 +29,129 @@ export const PriorityPicker = (props: PickerProps<Priority>) => (
   <Picker {...props} name="priority" options={PRIORITIES} icon={(id) => <PriorityIcon priority={id} />} />
 );
 
-type Shared<T extends string> = PickerProps<T> & { options: readonly Option<T>[]; icon: (id: T) => ReactNode };
+interface Choices<T extends string> {
+  label: string;
+  options: readonly Option<T>[];
+  icon: (id: T) => ReactNode;
+}
 
-function Picker<T extends string>({ name, ...props }: Shared<T> & { name: string }) {
-  const { label, value, options, icon, showName } = props;
-  const [open, setOpen] = useState(false);
-  const wasOpen = useRef(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const current = options.find((option) => option.id === value)!;
+function Picker<T extends string>({
+  name,
+  value,
+  onPick,
+  showName,
+  ...choices
+}: PickerProps<T> & Choices<T> & { name: string }) {
+  const { button, open, close, buttonProps } = useMenuButton();
+  const current = choices.options.find((option) => option.id === value)!;
   return (
     <span data-picker={name} className="relative z-10 shrink-0">
       <button
         ref={button}
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={`${label}: ${current.name}`}
-        // Pressing the button while the menu is open closes the menu first. Remember that,
-        // so the click that follows does not open it again.
-        onPointerDown={() => (wasOpen.current = open)}
-        onClick={() => {
-          setOpen(!wasOpen.current);
-          wasOpen.current = false;
-        }}
+        {...buttonProps}
+        aria-label={`${choices.label}: ${current.name}`}
         className={
           showName
             ? "flex h-touch items-center gap-2 rounded-md border border-line px-3 hover:bg-hover md:h-8"
             : "grid size-9 place-items-center rounded-sm hover:bg-hover md:size-7"
         }
       >
-        {icon(value)}
+        {choices.icon(value)}
         {showName && current.name}
       </button>
-      {open && <Menu {...props} anchor={button} onClose={() => setOpen(false)} />}
+      {open && <Menu {...choices} selected={[value]} onPick={onPick} anchor={button} onClose={close} />}
     </span>
   );
+}
+
+const PROPERTIES = {
+  status: { name: "Status", options: STATUSES, icon: (id: string) => <StatusIcon status={id as StatusId} /> },
+  priority: { name: "Priority", options: PRIORITIES, icon: (id: string) => <PriorityIcon priority={id as Priority} /> },
+};
+
+/** Chooses any number of values. The menu stays open between picks. */
+export function FilterPicker({ filter, property }: { filter: Filter; property: keyof typeof PROPERTIES }) {
+  const { button, open, close, buttonProps } = useMenuButton();
+  const { name, options, icon } = PROPERTIES[property];
+  const selected: string[] = filter[property];
+  return (
+    <>
+      <button
+        ref={button}
+        {...buttonProps}
+        aria-label={`Filter by ${property}${selected.length > 0 ? `, ${selected.length} chosen` : ""}`}
+        className={`flex h-10 shrink-0 items-center gap-1.5 rounded-md px-2 hover:bg-hover md:h-8 ${
+          selected.length > 0 ? "text-text" : "text-muted"
+        }`}
+      >
+        {name}
+        {selected.length > 0 && (
+          <span className="min-w-5 rounded-sm bg-accent px-1 text-center text-xs text-on-accent tabular-nums">{selected.length}</span>
+        )}
+      </button>
+      {open && (
+        <Menu
+          multiple
+          label={`Filter by ${property}`}
+          options={options}
+          icon={icon}
+          selected={selected}
+          anchor={button}
+          onClose={close}
+          onPick={(id) =>
+            setFilter({
+              ...filter,
+              [property]: selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id],
+            })
+          }
+        />
+      )}
+    </>
+  );
+}
+
+function useMenuButton() {
+  const [open, setOpen] = useState(false);
+  const wasOpen = useRef(false);
+  const button = useRef<HTMLButtonElement>(null);
+  return {
+    button,
+    open,
+    close: () => setOpen(false),
+    buttonProps: {
+      type: "button" as const,
+      "aria-haspopup": "menu" as const,
+      "aria-expanded": open,
+      // Pressing the button while the menu is open closes the menu first. Remember that,
+      // so the click that follows does not open it again.
+      onPointerDown: () => {
+        wasOpen.current = open;
+      },
+      onClick: () => {
+        setOpen(!wasOpen.current);
+        wasOpen.current = false;
+      },
+    },
+  };
 }
 
 /** A browser popover: it sits above everything, and closes on Escape or an outside click. */
 function Menu<T extends string>({
   label,
-  value,
-  onPick,
   options,
   icon,
+  selected,
+  multiple = false,
+  onPick,
   anchor,
   onClose,
-}: Shared<T> & { anchor: React.RefObject<HTMLButtonElement | null>; onClose: () => void }) {
+}: Choices<T> & {
+  selected: T[];
+  multiple?: boolean;
+  onPick: (value: T) => void;
+  anchor: RefObject<HTMLButtonElement | null>;
+  onClose: () => void;
+}) {
   const menu = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -88,19 +166,21 @@ function Menu<T extends string>({
       const left = Math.max(8, Math.min(button.left, window.innerWidth - width - 8));
       Object.assign(element.style, { inset: "auto", top: `${top}px`, left: `${left}px` });
     }
-    element.querySelector<HTMLElement>("[aria-checked=true]")?.focus({ preventScroll: true });
+    const first = element.querySelector<HTMLElement>("[aria-checked=true]") ?? element.querySelector<HTMLElement>("button");
+    first?.focus({ preventScroll: true });
     // The menu does not follow its button, so close it if the page moves underneath.
     const close = () => element.hidePopover();
-    window.addEventListener("scroll", close, true);
+    // A filter button never scrolls, but its choices make the list behind it scroll.
+    if (!multiple) window.addEventListener("scroll", close, true);
     window.addEventListener("resize", close);
     return () => {
       window.removeEventListener("scroll", close, true);
       window.removeEventListener("resize", close);
     };
-  }, [anchor]);
+  }, [anchor, multiple]);
 
   function onKeyDown(event: KeyboardEvent) {
-    const items = [...menu.current!.querySelectorAll<HTMLElement>("[role=menuitemradio]")];
+    const items = [...menu.current!.querySelectorAll<HTMLElement>("[role^=menuitem]")];
     const index = items.indexOf(document.activeElement as HTMLElement);
     let next: HTMLElement | undefined;
     if (event.key === "ArrowDown") next = items[(index + 1) % items.length];
@@ -135,18 +215,18 @@ function Menu<T extends string>({
         <button
           key={option.id}
           type="button"
-          role="menuitemradio"
-          aria-checked={option.id === value}
+          role={multiple ? "menuitemcheckbox" : "menuitemradio"}
+          aria-checked={selected.includes(option.id)}
           tabIndex={-1}
           onClick={() => {
-            menu.current!.hidePopover();
+            if (!multiple) menu.current!.hidePopover();
             onPick(option.id);
           }}
           className="flex h-touch w-full items-center gap-2 rounded-md px-2 text-left hover:bg-hover focus:bg-hover focus-visible:-outline-offset-2 md:h-8"
         >
           {icon(option.id)}
           {option.name}
-          {option.id === value && <Check aria-hidden size={14} className="ml-auto text-muted" />}
+          {selected.includes(option.id) && <Check aria-hidden size={14} className="ml-auto text-muted" />}
         </button>
       ))}
     </div>

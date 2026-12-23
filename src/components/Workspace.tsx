@@ -1,99 +1,107 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { moveIssue } from "@/lib/commands";
-import type { StatusId, View } from "@/lib/issues";
-import { stepFrom, type Direction } from "@/lib/order";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { applyFilter, filterToSearch, isFiltered } from "@/lib/filter";
+import { viewHref, type StatusId, type View } from "@/lib/issues";
+import { shortcutOf } from "@/lib/shortcuts";
+import { buildActions, issueActions } from "./actions";
+import { CommandMenu } from "./CommandMenu";
+import { FilterBar, NoMatches } from "./FilterBar";
+import { HelpSheet } from "./HelpSheet";
 import { IssueBoard } from "./IssueBoard";
 import { IssueForm } from "./IssueForm";
 import { IssueList } from "./IssueList";
 import { Toast } from "./Toast";
 import { boardStore, useBoard } from "./useBoard";
-import { focusedRow, focusIssue, moveFocus, useKeepIssueFocus } from "./useIssueFocus";
+import { useFilter } from "./useFilter";
+import { focusedRow, focusIssue, useKeepIssueFocus } from "./useIssueFocus";
 import { ViewHeader } from "./ViewHeader";
 
-type Form = { kind: "new"; statusId?: StatusId } | { kind: "edit"; id: string };
+type Overlay =
+  | { kind: "new"; statusId?: StatusId }
+  | { kind: "edit"; id: string }
+  | { kind: "menu"; issueId?: string }
+  | { kind: "help" };
 
 export function Workspace({ view }: { view: View }) {
+  const router = useRouter();
   const ready = useBoard((state) => state.ready);
   const issues = useBoard((state) => state.issues);
-  const [form, setForm] = useState<Form | null>(null);
-  const create = (statusId?: StatusId) => setForm({ kind: "new", statusId });
+  const filter = useFilter();
+  const visible = useMemo(() => applyFilter(issues, filter), [issues, filter]);
+  const [overlay, setOverlay] = useState<Overlay | null>(null);
+
+  const create = (statusId?: StatusId) => setOverlay({ kind: "new", statusId });
+  const open = (id: string) => setOverlay({ kind: "edit", id });
+  const openMenu = () => setOverlay({ kind: "menu", issueId: focusedRow()?.dataset.issue });
+
+  const actions = buildActions({
+    visible: () => applyFilter(boardStore.getState().issues, filter),
+    create: () => create(),
+    toggleView: () => router.push(viewHref(view === "list" ? "board" : "list") + filterToSearch(filter)),
+    openMenu,
+    openHelp: () => setOverlay({ kind: "help" }),
+  });
 
   useEffect(() => boardStore.getState().start(), []);
-  useKeepIssueFocus(issues);
+  useKeepIssueFocus(visible);
 
-  // Block 6 turns this into the registry shared with the command menu and help sheet.
   useEffect(() => {
-    const pick = (name: string) => {
-      const button = focusedRow()?.querySelector<HTMLElement>(`[data-picker=${name}] > button`);
-      button?.click();
-      return Boolean(button);
-    };
-    const arrow = (direction: Direction) => focusedRow() !== null && moveFocus(direction);
-    const move = (direction: Direction) => {
-      const id = focusedRow()?.dataset.issue;
-      if (!id) return false;
-      boardStore.getState().run((all) => {
-        const step = stepFrom(all, id, direction);
-        return step && moveIssue(all, id, step.statusId, step.position, Date.now());
-      });
-    };
-    const plain: Record<string, () => boolean | void> = {
-      c: () => setForm({ kind: "new" }),
-      j: () => moveFocus("down"),
-      k: () => moveFocus("up"),
-      s: () => pick("status"),
-      p: () => pick("priority"),
-      arrowdown: () => arrow("down"),
-      arrowup: () => arrow("up"),
-      arrowleft: () => arrow("left"),
-      arrowright: () => arrow("right"),
-    };
-    const withCtrl: Record<string, () => boolean | void> = {
-      z: () => boardStore.getState().undo(),
-      "shift+z": () => boardStore.getState().redo(),
-      "shift+arrowup": () => move("up"),
-      "shift+arrowdown": () => move("down"),
-      "shift+arrowleft": () => move("left"),
-      "shift+arrowright": () => move("right"),
-    };
-
     const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-      const typing = event.isComposing || target.isContentEditable || target.matches("input, textarea, select");
       // An open dialog or menu handles its own keys.
-      if (typing || event.altKey || document.querySelector("dialog[open], :popover-open")) return;
-      const key = event.key.toLowerCase();
-      const ctrl = event.ctrlKey || event.metaKey;
-      const action = ctrl ? withCtrl[event.shiftKey ? `shift+${key}` : key] : event.shiftKey ? undefined : plain[key];
-      if (action && action() !== false) event.preventDefault();
+      if (event.isComposing || event.altKey || document.querySelector("dialog[open], :popover-open")) return;
+      const target = event.target as HTMLElement;
+      const typing = target.isContentEditable || target.matches("input, textarea, select");
+      const shortcut = shortcutOf(event);
+      const action = actions.find((item) => item.keys?.includes(shortcut) && (!typing || item.whileTyping));
+      if (action && action.run(shortcut) !== false) event.preventDefault();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  });
 
-  const editing = form?.kind === "edit" ? issues[form.id] : undefined;
-  const props = { issues, onCreate: create, onOpen: (id: string) => setForm({ kind: "edit", id }) };
+  const editing = overlay?.kind === "edit" ? issues[overlay.id] : undefined;
+  const props = { issues: visible, onCreate: create, onOpen: open };
+  const close = () => setOverlay(null);
+  const nothingMatches = isFiltered(filter) && Object.keys(visible).length === 0;
 
   return (
     <>
-      <ViewHeader view={view} onCreate={create} />
+      <ViewHeader view={view} filter={filter} shown={Object.keys(visible).length} onCreate={() => create()} />
+      <FilterBar filter={filter} onOpenMenu={openMenu} />
       <div className="min-h-0 flex-1">
-        {!ready ? <Skeleton /> : view === "list" ? <IssueList {...props} /> : <IssueBoard {...props} />}
+        {!ready ? (
+          <Skeleton />
+        ) : nothingMatches ? (
+          <NoMatches />
+        ) : view === "list" ? (
+          <IssueList {...props} />
+        ) : (
+          <IssueBoard {...props} />
+        )}
       </div>
-      <Toast />
-      {ready && form && (form.kind === "new" || editing) && (
+      <Toast visibleIssues={visible} />
+      {ready && (overlay?.kind === "new" || editing) && (
         <IssueForm
-          key={form.kind === "edit" ? form.id : "new"}
+          key={editing?.id ?? "new"}
           issue={editing}
-          statusId={form.kind === "new" ? form.statusId : undefined}
+          statusId={overlay?.kind === "new" ? overlay.statusId : undefined}
           onClose={(createdId) => {
-            setForm(null);
+            close();
             if (createdId) focusIssue(createdId);
           }}
         />
       )}
+      {overlay?.kind === "menu" && (
+        <CommandMenu
+          actions={[...issueActions(issues, overlay.issueId, open), ...actions]}
+          issues={issues}
+          onOpen={open}
+          onClose={close}
+        />
+      )}
+      {overlay?.kind === "help" && <HelpSheet actions={actions} onClose={close} />}
     </>
   );
 }

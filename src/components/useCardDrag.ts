@@ -92,6 +92,8 @@ export function useCardDrag() {
       const swallow = new AbortController();
       const options = { capture: true, signal: swallow.signal };
       window.addEventListener("click", (click) => (click.stopPropagation(), click.preventDefault()), options);
+      // The click follows the release at once. Often there is none, so stop waiting soon after.
+      window.addEventListener("pointerup", () => setTimeout(() => swallow.abort(), 50), options);
       window.addEventListener("pointerdown", () => swallow.abort(), options);
       window.addEventListener("keydown", (key) => key.key !== "Escape" && swallow.abort(), options);
       frame = requestAnimationFrame(tick);
